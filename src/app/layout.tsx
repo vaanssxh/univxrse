@@ -1,0 +1,92 @@
+import type { Metadata, Viewport } from "next";
+import { DM_Sans, JetBrains_Mono, Press_Start_2P, VT323 } from "next/font/google";
+import "./globals.css";
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+const pressStart2P = Press_Start_2P({
+  subsets: ["latin"],
+  variable: "--font-pixel",
+  display: "swap",
+  weight: ["400"],
+});
+
+const vt323 = VT323({
+  subsets: ["latin"],
+  variable: "--font-pixel-fallback",
+  display: "swap",
+  weight: ["400"],
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Univxrse — Student Ecosystem",
+    template: "%s | Univxrse",
+  },
+  description: "Univxrse — A modern, multi-university student ecosystem. UniHome, UniVault, UniCalendar, and more.",
+  keywords: ["university", "student", "ecosystem", "education", "campus", "JG University", "Ahmedabad"],
+  authors: [{ name: "Univxrse Team" }],
+  creator: "Univxrse",
+  publisher: "Univxrse",
+  robots: "index, follow",
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "https://univxrse.com",
+    siteName: "Univxrse",
+    title: "Univxrse — Student Ecosystem",
+    description: "A modern, multi-university student ecosystem for JG University and beyond.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Univxrse — Student Ecosystem",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Univxrse — Student Ecosystem",
+    description: "A modern, multi-university student ecosystem.",
+    images: ["/og-image.png"],
+  },
+  verification: {
+    google: "google-site-verification-code",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#211817",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable} ${pressStart2P.variable} ${vt323.variable} h-full antialiased`}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
+  );
+}
