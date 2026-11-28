@@ -146,6 +146,11 @@ export function Header() {
                     Dashboard
                   </Button>
                 </Link>
+                <Link href="/profile">
+                  <Button variant="secondary" size="sm">
+                    Profile
+                  </Button>
+                </Link>
                 <Button variant="ghost" size="sm" onClick={handleSignOut}>
                   Sign Out
                 </Button>
@@ -215,6 +220,11 @@ export function Header() {
                   <Link href="/modules" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="secondary" size="md" fullWidth>
                       Dashboard
+                    </Button>
+                  </Link>
+                  <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="secondary" size="md" fullWidth>
+                      Profile
                     </Button>
                   </Link>
                   <Button variant="ghost" size="md" fullWidth onClick={handleSignOut}>

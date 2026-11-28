@@ -111,6 +111,7 @@ export const siteConfig = {
     { label: "Modules", href: "/modules" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
+    { label: "Profile", href: "/profile" },
   ],
   footerLinks: {
     product: [
