@@ -32,11 +32,31 @@ export default function ProfilePage() {
           return;
         }
 
+        // Development-only debug logging for RLS/Permission errors
+        if (process.env.NODE_ENV === "development") {
+          console.log("[ProfilePage] Attempting to fetch profile for user:", user.id);
+          console.log("[ProfilePage] Profile table structure expected columns: id, full_name, username, avatar_url, bio, created_at, updated_at");
+        }
+
         const { data: profileData, error: profileError } = await supabase
           .from("profiles")
           .select("*")
           .eq("id", user.id)
           .single();
+
+        // Store development debug info for later display
+        if (process.env.NODE_ENV === "development") {
+          console.log("[ProfilePage] Profile fetch attempt:", {
+            userId: user.id,
+            hasProfileData: !!profileData,
+            profileError: profileError ? {
+              code: profileError.code,
+              message: profileError.message,
+              hint: profileError.hint,
+              details: profileError.details,
+            } : null,
+          });
+        }
 
         if (profileError) {
           // Development-only debug logging to distinguish error types
