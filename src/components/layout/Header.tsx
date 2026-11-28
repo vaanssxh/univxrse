@@ -4,11 +4,43 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
+import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [session, setSession] = useState<{ user: { email?: string } } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [supabase] = useState(() => createClient());
+
+  useEffect(() => {
+    // Initial session check
+    const getInitialSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setSession(session);
+      setLoading(false);
+    };
+    getInitialSession();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    // Navigation will update via onAuthStateChange
+    // Close mobile menu if open
+    setMobileMenuOpen(false);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -17,6 +49,49 @@ export function Header() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  if (loading) {
+    return (
+      <header
+        className={cn(
+          "fixed top-0 left-0 right-0 z-[200] transition-all duration-200",
+          scrolled
+            ? "bg-[--color-background]/95 backdrop-blur-sm border-b border-[--color-border] shadow-[--shadow-md]"
+            : "bg-transparent"
+        )}
+        role="banner"
+      >
+        <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
+          <div className="flex h-16 items-center justify-between">
+            <Link
+              href="/"
+              className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
+              aria-label="Univxrse Home"
+            >
+              <span className="text-[--color-primary-accent]">UNIV</span>
+              <span className="text-[--color-warm-beige]">XRSE</span>
+            </Link>
+            <div className="hidden md:flex md:items-center md:gap-3">
+              <div className="h-8 w-24 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+              <div className="h-8 w-28 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+              <div className="h-8 w-24 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+            </div>
+            <button
+              type="button"
+              className="md:hidden p-2 rounded-[4px] text-[--color-muted-text]"
+              aria-label="Menu"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </nav>
+      </header>
+    );
+  }
+
+  const isSignedIn = !!session?.user;
 
   return (
     <header
@@ -64,16 +139,25 @@ export function Header() {
                 Explore Modules
               </Button>
             </Link>
-            <Link href="/auth/signin">
-              <Button variant="secondary" size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/auth/signup">
-              <Button variant="primary" size="sm">
-                Get Started
-              </Button>
-            </Link>
+            {isSignedIn ? (
+              <>
+                <Link href="/modules">
+                  <Button variant="secondary" size="sm">
+                    Dashboard
+                  </Button>
+                </Link>
+                <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <>
+                <GoogleSignInButton variant="secondary" size="sm" redirectTo="/auth/callback?next=/modules" />
+                <GoogleSignInButton variant="primary" size="sm" redirectTo="/auth/callback?next=/modules">
+                  Get Started
+                </GoogleSignInButton>
+              </>
+            )}
           </div>
 
           <button
@@ -126,16 +210,25 @@ export function Header() {
                   Explore Modules
                 </Button>
               </Link>
-              <Link href="/auth/signin" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="md" fullWidth>
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/auth/signup" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="primary" size="md" fullWidth>
-                  Get Started
-                </Button>
-              </Link>
+              {isSignedIn ? (
+                <>
+                  <Link href="/modules" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="secondary" size="md" fullWidth>
+                      Dashboard
+                    </Button>
+                  </Link>
+                  <Button variant="ghost" size="md" fullWidth onClick={handleSignOut}>
+                    Sign Out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <GoogleSignInButton variant="secondary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full" />
+                  <GoogleSignInButton variant="primary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full">
+                    Get Started
+                  </GoogleSignInButton>
+                </>
+              )}
             </div>
           </div>
         </div>

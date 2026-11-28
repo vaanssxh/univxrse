@@ -15,6 +15,8 @@
   --color-warning: #d4a55e;
   --color-error: #c95a5a;
   --color-info: #5a8bbd;
+  --color-pattern-dot: rgba(56, 37, 34, 0.12);
+  --color-pattern-grid: rgba(56, 37, 34, 0.08);
 
   --font-pixel: "Press Start 2P", "VT323", "Courier New", monospace;
   --font-sans: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
@@ -61,8 +63,11 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 4 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23382522' d='M0 0h1v1H0V0zm2 2h1v1H2V2z'/%3E%3C/svg%3E");
-    background-size: 8px 8px;
+    background-image:
+      radial-gradient(circle, var(--color-pattern-dot) 1px, transparent 1px),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 4 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23382522' d='M0 0h1v1H0V0zm2 2h1v1H2V2z'/%3E%3C/svg%3E");
+    background-size: 16px 16px, 8px 8px;
+    background-blend-mode: overlay, normal;
   }
 
   ::selection {
@@ -116,10 +121,11 @@
   .bg-grid-pattern {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 4 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23382522' d='M0 0h1v1H0V0zm2 2h1v1H2V2z'/%3E%3C/svg%3E");
     background-size: 8px 8px;
+    opacity: 0.2;
   }
 
   .bg-dots-pattern {
-    background-image: radial-gradient(circle, #382522 1px, transparent 1px);
+    background-image: radial-gradient(circle, var(--color-pattern-dot) 1px, transparent 1px);
     background-size: 16px 16px;
   }
 

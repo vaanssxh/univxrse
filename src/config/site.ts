@@ -5,9 +5,9 @@ export const siteConfig = {
   url: "https://univxrse.com",
   ogImage: "/og-image.png",
   links: {
-    github: "https://github.com/univxrse",
+    github: "https://github.com/vaanssxh",
     twitter: "https://twitter.com/univxrse",
-    instagram: "https://instagram.com/univxrse",
+    instagram: "https://instagram.com/un1vxrsee",
   },
   university: {
     name: "JG University",

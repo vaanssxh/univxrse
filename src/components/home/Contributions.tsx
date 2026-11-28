@@ -164,7 +164,7 @@ export function Contributions() {
                 return (
                   <article
                     key={contribution.id}
-                    className="p-4 rounded-[4px] border border-[--color-border] bg-[--color-background]/50 hover:border-[--color-border-hover] transition-all"
+                    className="p-4 rounded-[4px] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] transition-all"
                   >
                     <div className="flex items-start gap-4">
                       <div
@@ -243,8 +243,8 @@ export function Contributions() {
                 <div
                   key={entry.rank}
                   className={cn(
-                    "flex items-center gap-4 p-3 rounded-[4px] border border-[--color-border] bg-[--color-background]/50 hover:border-[--color-border-hover] transition-all",
-                    entry.rank <= 3 && "bg-[--color-warm-beige]/5 border-[--color-warm-beige]/30"
+                    "flex items-center gap-4 p-3 rounded-[4px] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] transition-all",
+                    entry.rank <= 3 && "bg-[--color-warm-beige]/8 border-[--color-warm-beige]/30"
                   )}
                 >
                   <div className={cn(
@@ -352,7 +352,7 @@ export function Contributions() {
             ].map((item, index) => (
               <div
                 key={index}
-                className="text-center p-6 rounded-[4px] border border-[--color-border] bg-[--color-background]/50 hover:border-[--color-border-hover] transition-all"
+                className="text-center p-6 rounded-[4px] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] transition-all"
               >
                 <div
                   className="w-16 h-16 rounded-[4px] flex items-center justify-center mx-auto mb-4 text-white"

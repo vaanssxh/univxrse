@@ -109,7 +109,7 @@ export function ModuleCards() {
                 <CardHeader>
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div
-                      className="w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform"
+                      className="w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform border"
                       style={{ backgroundColor: `${module.color}20`, borderColor: module.color }}
                     >
                       {moduleIcons[module.icon]}

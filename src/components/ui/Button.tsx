@@ -54,6 +54,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type="button"
         className={cn(baseStyles, variantStyles[variant], sizeStyles[size], widthStyles, className)}
         disabled={disabled || loading}
         {...props}

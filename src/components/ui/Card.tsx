@@ -25,13 +25,13 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 
     const variantStyles = {
       default:
-        "bg-[--color-card-background] border-2 border-[--color-border] shadow-[--shadow-base] hover:border-[--color-border-hover] hover:shadow-[--shadow-md]",
+        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-base] hover:border-[--color-border-hover] hover:shadow-[--shadow-md]",
       elevated:
-        "bg-[--color-card-background] border-2 border-[--color-border] shadow-[--shadow-lg] hover:shadow-[2px_8px_0_0_rgba(0,0,0,0.5)] hover:translate-x-[-2px] hover:translate-y-[-2px]",
+        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-lg] hover:shadow-[2px_8px_0_0_rgba(0,0,0,0.5)] hover:translate-x-[-2px] hover:translate-y-[-2px]",
       outlined:
-        "bg-transparent border-2 border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
+        "bg-transparent border border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
       pixel:
-        "bg-[--color-card-background] border-2 border-[--color-border] shadow-[--shadow-pixel] hover:shadow-[--shadow-pixel-hover] hover:translate-x-[-2px] hover:translate-y-[-2px]",
+        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-pixel] hover:shadow-[--shadow-pixel-hover] hover:translate-x-[-2px] hover:translate-y-[-2px]",
     };
 
     const paddingStyles = {

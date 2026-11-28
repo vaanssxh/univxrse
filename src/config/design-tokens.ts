@@ -1,5 +1,5 @@
 export const colors = {
-  // Main palette
+  // Main palette - exact Phase 1.5 tokens
   background: '#211817',
   cardBackground: '#382522',
   primaryAccent: '#B9473D',
@@ -23,6 +23,10 @@ export const colors = {
   warning: '#d4a55e',
   error: '#c95a5a',
   info: '#5a8bbd',
+
+  // Background pattern colors (reduced opacity for Phase 1.5)
+  patternDot: 'rgba(56, 37, 34, 0.3)',
+  patternGrid: 'rgba(56, 37, 34, 0.2)',
 } as const;
 
 export const typography = {
