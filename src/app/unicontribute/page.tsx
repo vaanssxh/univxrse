@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { redirect } from "next/navigation";
+
+export function UniContributePage() {
+  const [user, setUser] = useState<{ email?: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [supabase] = useState(() => createClient());
+
+  useEffect(() => {
+    const validateSession = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+      setLoading(false);
+    };
+    validateSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      redirect("/?next=/unicontribute");
+    }
+  }, [user, loading]);
+
+  if (loading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[--color-primary-accent] border-t-transparent" aria-label="Loading" />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <main className="p-4 sm:p-6 lg:p-8">
+      <div className="max-w-3xl mx-auto">
+        <h1 className="font-pixel text-[--color-warm-beige] text-2xl sm:text-3xl mb-4">
+          UniContribute
+        </h1>
+        <p className="text-[--color-muted-text] text-lg">
+          Open-source projects, research collaboration, and community contributions.
+        </p>
+      </div>
+    </main>
+  );
+}

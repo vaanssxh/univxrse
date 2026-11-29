@@ -25,8 +25,8 @@ export const colors = {
   info: '#5a8bbd',
 
   // Background pattern colors (reduced opacity for Phase 1.5)
-  patternDot: 'rgba(56, 37, 34, 0.3)',
-  patternGrid: 'rgba(56, 37, 34, 0.2)',
+  patternDot: 'rgba(215, 155, 124, 0.3)',
+  patternGrid: 'rgba(215, 155, 124, 0.2)',
 } as const;
 
 export const typography = {

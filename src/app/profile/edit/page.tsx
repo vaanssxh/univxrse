@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { redirect } from "next/navigation";
 import { ProfileForm, ProfileFormData } from "@/components/profile/ProfileForm";
@@ -21,6 +21,23 @@ export default function ProfileEditPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const supabase = createClient();
+  const authSubscriptionRef = useRef<{ destroy: () => void } | null>(null);
+
+  // Subscribe to auth state changes
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event) => {
+        if (event === "SIGNED_OUT") {
+          // Immediately clear profile data and form state on sign-out
+          setProfile(null);
+          setError(null);
+          // Redirect to homepage
+          redirect("/");
+        }
+      }
+    );
+    authSubscriptionRef.current = { destroy: subscription.unsubscribe.bind(subscription) };
+  }, [supabase]);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -84,11 +101,20 @@ export default function ProfileEditPage() {
     setEditing(false);
   };
 
+  // Clean up auth subscription on unmount
+  useEffect(() => {
+    return () => {
+      if (authSubscriptionRef.current?.destroy) {
+        authSubscriptionRef.current.destroy();
+      }
+    };
+  }, []);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[--color-background] pt-16">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-2xl mx-auto">
+          <div className="max-w-2xl mx-auto text-center">
             <Card variant="pixel" padding="lg" className="text-center">
               <div className="animate-spin w-8 h-8 border-4 border-[--color-primary-accent] border-t-transparent rounded-full mx-auto mb-4" aria-hidden="true" />
               <p className="text-[--color-muted-text]">Loading profile...</p>

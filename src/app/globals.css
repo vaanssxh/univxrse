@@ -15,8 +15,8 @@
   --color-warning: #d4a55e;
   --color-error: #c95a5a;
   --color-info: #5a8bbd;
-  --color-pattern-dot: rgba(56, 37, 34, 0.12);
-  --color-pattern-grid: rgba(56, 37, 34, 0.08);
+  --color-pattern-dot: rgba(215, 155, 124, 0.15);
+  --color-pattern-grid: rgba(215, 155, 124, 0.08);
 
   --font-pixel: "Press Start 2P", "VT323", "Courier New", monospace;
   --font-sans: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;

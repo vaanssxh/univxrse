@@ -32,6 +32,10 @@ const vt323 = VT323({
   weight: ["400"],
 });
 
+// metadataBase for resolving social open graph / twitter images
+// Uses env var with localhost fallback for development
+export const metadataBase = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
+
 export const metadata: Metadata = {
   title: {
     default: "Univxrse — Student Ecosystem",
