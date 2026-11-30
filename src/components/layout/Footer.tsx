@@ -131,8 +131,8 @@ export function Footer() {
             © {currentYear} Univxrse. All rights reserved. Built for <span className="text-[--color-warm-beige]">{siteConfig.university.name}</span>, {siteConfig.university.location}.
           </p>
           <p className="text-[--color-muted-text] text-sm">
-            <span className="font-pixel text-[--color-primary-accent] text-xs">DEMO</span>{" "}
-            This is a demonstration preview. No backend services are connected.
+            <span className="font-pixel text-[--color-primary-accent] text-xs">PHASE 1</span>{" "}
+            Foundation release — modules are rolling out in stages.
           </p>
         </div>
       </div>

@@ -7,15 +7,17 @@ import { redirect } from "next/navigation";
 export default function UniHomePage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [announcements, setAnnouncements] = useState<Array<{
-    id: string;
-    title: string;
-    content: string | null;
-    priority: string;
-    audience: string;
-    status: string;
-    created_at: string;
-  } | null>>(null);
+  const [announcements, setAnnouncements] = useState<
+    | {
+        id: string;
+        title: string;
+        content: string | null;
+        priority: string;
+        audience: string;
+        status: string;
+        created_at: string;
+      }[]
+    | null>(null);
   const [supabase] = useState(() => createClient());
 
   useEffect(() => {

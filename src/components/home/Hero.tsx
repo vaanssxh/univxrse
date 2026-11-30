@@ -18,7 +18,7 @@ export function Hero() {
         <div className="mb-6 animate-fade-in">
           <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[--color-card-background] border border-[--color-border] text-[--color-muted-text] text-xs font-medium uppercase tracking-wider">
             <span className="w-1.5 h-1.5 rounded-full bg-[--color-primary-accent] animate-pulse-soft" aria-hidden="true" />
-            Early Access Preview — Demo Content Only
+            Early Access Preview — Foundation Release
           </span>
         </div>
 

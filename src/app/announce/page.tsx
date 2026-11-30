@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { redirect } from "next/navigation";
 
-export function UniAnnouncePage() {
+export default function UniAnnouncePage() {
   const [user, setUser] = useState<{ email?: string; role?: string; university_id?: string; id?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [announcements, setAnnouncements] = useState<
@@ -43,25 +43,29 @@ export function UniAnnouncePage() {
     }
   }, [user, loading, supabase]);
 
-  // Check admin role after session is validated
+  // Check admin role after session is validated — query user_roles table
   useEffect(() => {
     if (!user || loading) return;
 
     ;(async () => {
       const userId = user?.id ?? "";
-      const { data: profile, error } = await supabase
-        .from("profiles")
+      const { data: roles, error } = await supabase
+        .from("user_roles")
         .select("role, university_id")
-        .eq("id", userId)
-        .single();
+        .eq("user_id", userId)
+        .limit(50);
 
       if (error) {
-        console.error("Failed to fetch profile:", error);
+        console.error("Failed to fetch user roles:", error);
         return;
       }
 
-      // Store role info for rendering
-      setUser({ ...user, role: profile?.role, university_id: profile?.university_id });
+      // Users may hold multiple roles (e.g. super_admin + university_admin).
+      const rows = (roles ?? []) as { role: string; university_id: string | null }[];
+      const superRow = rows.find((r) => r.role === "super_admin");
+      const uniAdminRow = rows.find((r) => r.role === "university_admin");
+      const chosen = superRow ?? uniAdminRow ?? rows[0];
+      setUser({ ...user, role: chosen?.role, university_id: chosen?.university_id ?? undefined });
     })();
   }, [user, loading, supabase]);
 
@@ -100,7 +104,6 @@ export function UniAnnouncePage() {
     return null;
   }
 
-  // user.role and user.university_id should now be available
   const role = user.role;
   const universityId = user.university_id;
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { redirect } from "next/navigation";
 
-export function UniCalendarPage() {
+export default function UniCalendarPage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<
@@ -12,11 +12,10 @@ export function UniCalendarPage() {
         id: string;
         title: string;
         description: string | null;
-        category: string;
-        audience: string;
+        event_type: string;
         status: string;
-        starts_at: string | null;
-        ends_at: string | null;
+        start_date: string;
+        end_date: string | null;
         created_at: string;
       }[]
     | null>(null);
@@ -54,7 +53,8 @@ export function UniCalendarPage() {
         const { data, error } = await supabase
           .from("calendar_events")
           .select("*")
-          .order("starts_at", { ascending: true })
+          .eq("status", "published")
+          .order("start_date", { ascending: true })
           .limit(15);
 
         if (error) throw error;
@@ -110,9 +110,9 @@ export function UniCalendarPage() {
               className="pixel-border p-4 sm:p-6 lg:p-8 rounded-[4px] border border-[--color-border] bg-[--color-card-background]"
             >
               <div className="flex items-start gap-3">
-                {/* Category badge */}
+                {/* Event type badge */}
                 <span className="px-2 py-0.5 text-xs font-pixel bg-[--color-primary-accent] text-[--color-background] rounded ml-auto">
-                  {event.category}
+                  {event.event_type}
                 </span>
 
                 <div className="flex-1 min-w-0">
@@ -125,16 +125,12 @@ export function UniCalendarPage() {
                     </p>
                   )}
                   <div className="text-xs mt-1">
-                    {event.starts_at && (
-                      <span className="text-[--color-muted-text]">
-                        {new Date(event.starts_at).toLocaleDateString()} —
-                      </span>
-                    )}
-                    {event.ends_at && (
-                      <span className="text-[--color-muted-text]">
-                        {new Date(event.ends_at).toLocaleDateString()}
-                      </span>
-                    )}
+                    <span className="text-[--color-muted-text]">
+                      {new Date(event.start_date).toLocaleDateString()}
+                      {event.end_date ? " — " : ""}
+                      {event.end_date &&
+                        new Date(event.end_date).toLocaleDateString()}
+                    </span>
                   </div>
                 </div>
               </div>

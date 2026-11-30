@@ -97,6 +97,15 @@ export const siteConfig = {
       color: "#D96D5E",
     },
     {
+      id: "unistudy-resources",
+      name: "UniStudy Resources",
+      description: "Academic PDF library with 6 document categories — browse, filter, search, and download.",
+      icon: "book",
+      href: "/unistudy-resources",
+      status: "planned",
+      color: "#4a90d9",
+    },
+    {
       id: "uniadmin",
       name: "UniAdmin",
       description: "Administrative tools for faculty and staff — attendance, grading, and analytics.",

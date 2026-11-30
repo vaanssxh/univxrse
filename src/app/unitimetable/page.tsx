@@ -4,18 +4,18 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { redirect } from "next/navigation";
 
-export function UniTimetablePage() {
+export default function UniTimetablePage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [timetables, setTimetables] = useState<Array<{
-    id: string;
-    name: string;
-    description: string | null;
-    semester_number: number;
-    academic_year: string;
-    is_active: boolean;
-    created_at: string;
-  } | null>>(null);
+  const [timetables, setTimetables] = useState<
+    | {
+        id: string;
+        name: string;
+        academic_year: string;
+        semesters: { semester_number: number } | { semester_number: number }[] | null;
+        created_at: string;
+      }[]
+    | null>(null);
   const [supabase] = useState(() => createClient());
 
   useEffect(() => {
@@ -46,21 +46,40 @@ export function UniTimetablePage() {
     const fetchTimetables = async () => {
       try {
         const { data, error } = await supabase
-          .from("sections")
+          .from("study_resources")
           .select("*")
-          .order("academic_year", { ascending: false })
+          .eq("category", "exam_timetable")
+          .eq("status", "approved")
+          .order("created_at", { ascending: false })
           .limit(10);
 
         if (error) throw error;
-        setTimetables(data as Array<{
+
+        // Normalize data for display - each resource has file_path and metadata
+        type TimetableRow = {
           id: string;
-          name: string;
-          description: string | null;
-          semester_number: number;
-          academic_year: string;
-          is_active: boolean;
+          title?: string | null;
+          subject_code?: string | null;
+          semester_id?: string | null;
           created_at: string;
-        } | null>);
+        };
+        const normalizedData = (data ?? [] as TimetableRow[]).map((item) => ({
+          id: item.id,
+          name: item.title || "Timetable",
+          academic_year: item.subject_code || "",
+          semesters: item.semester_id ? { semester_number: parseInt(item.semester_id.split('_')[1]) || 1 } : null,
+          created_at: item.created_at,
+        }));
+
+        setTimetables(
+          normalizedData as {
+            id: string;
+            name: string;
+            academic_year: string;
+            semesters: { semester_number: number } | { semester_number: number }[] | null;
+            created_at: string;
+          }[]
+        );
       } catch (err) {
         console.error("Failed to fetch timetables:", err);
         setTimetables(null);
@@ -68,7 +87,7 @@ export function UniTimetablePage() {
     };
 
     fetchTimetables();
-  }, [user, loading]);
+  }, [user, loading, supabase]);
 
   if (loading) {
     return (
@@ -112,18 +131,16 @@ export function UniTimetablePage() {
                 {timetable!.name}
               </h2>
               <p className="text-[--color-muted-text] text-sm">
-                {timetable!.academic_year} • Semester {timetable!.semester_number}
+                {timetable!.academic_year}
+                {(() => {
+                  const sem = Array.isArray(timetable!.semesters)
+                    ? timetable!.semesters[0]
+                    : timetable!.semesters;
+                  return sem?.semester_number
+                    ? ` • Semester ${sem.semester_number}`
+                    : "";
+                })()}
               </p>
-              {timetable!.is_active && (
-                <p className="text-[--color-success] font-pixel mt-2">
-                  Currently active
-                </p>
-              )}
-              {!timetable!.is_active && (
-                <p className="text-[--color-muted-text] font-pixel mt-2">
-                  Archived
-                </p>
-              )}
             </div>
           ))}
 
