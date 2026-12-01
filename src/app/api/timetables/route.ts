@@ -80,8 +80,10 @@ async function archivePreviousTimetables(
     .update({ status: "archived" })
     .eq("category", "exam_timetable")
     .eq("status", "approved")
-    .eq("university_id", target.university_id)
-    .eq("academic_year", target.academic_year ?? "");
+    .eq("university_id", target.university_id);
+
+  if (target.academic_year) query = query.eq("academic_year", target.academic_year);
+  else query = query.is("academic_year", null);
 
   if (target.program_id) query = query.eq("program_id", target.program_id);
   else query = query.is("program_id", null);
