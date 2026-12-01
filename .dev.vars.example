@@ -1,8 +1,8 @@
-# Copy to .dev.vars for local wrangler preview (gitignored). For production,
-# set these in the Cloudflare dashboard ("Workers & Pages -> univxrse ->
-# Settings -> Variables and Secrets") instead of committing values.
+# Copy to .env.local for local development (gitignored). For production,
+# set these in the Vercel dashboard (Project Settings -> Environment Variables).
 #
 # All values below are public-safe placeholders (the publishable key is
 # Supabase's RLS-gated anon-equivalent, not a service-role secret).
-NEXT_PUBLIC_SUPABASE_URL=https://<your-project>.supabase.co
+NEXT_PUBLIC_SUPABASE_URL=https://bmfeptfqciacmbfdvtux.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=eyJ...publishable-key
+NEXT_PUBLIC_SITE_URL=http://localhost:3000

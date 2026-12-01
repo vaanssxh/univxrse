@@ -1240,12 +1240,12 @@ export default function UniAdminPage() {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowUploadModal(false)}
           />
-          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto">
+          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto hover:!shadow-[--shadow-pixel] hover:!translate-x-0 hover:!translate-y-0">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Upload Study Resource</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 pb-6">
-              <form onSubmit={handleUploadSubmit}>
+              <form encType="multipart/form-data" onSubmit={handleUploadSubmit}>
                 <div className="space-y-4">
                   <div>
                     <label htmlFor="title" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
@@ -1383,7 +1383,6 @@ export default function UniAdminPage() {
                       name="file"
                       type="file"
                       accept="application/pdf"
-                      required
                       className="sr-only"
                       onChange={(e) => {
                         const f = e.target.files?.[0] ?? null;
@@ -1462,7 +1461,7 @@ export default function UniAdminPage() {
             onClick={() => setShowEditModal(false)}
           />
           {editingResource && (
-            <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto">
+            <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto hover:!shadow-[--shadow-pixel] hover:!translate-x-0 hover:!translate-y-0">
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Update Resource Status</CardTitle>
               </CardHeader>
@@ -1518,7 +1517,7 @@ export default function UniAdminPage() {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowDeleteConfirm(false)}
           />
-          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto">
+          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto hover:!shadow-[--shadow-pixel] hover:!translate-x-0 hover:!translate-y-0">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Delete Resource</CardTitle>
             </CardHeader>
