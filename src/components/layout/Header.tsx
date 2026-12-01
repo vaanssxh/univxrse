@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
@@ -68,8 +69,17 @@ export function Header() {
               className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
               aria-label="Univxrse Home"
             >
-              <span className="text-[--color-primary-accent]">UNIV</span>
-              <span className="text-[--color-warm-beige]">XRSE</span>
+              <Image
+                src="/logo.png"
+                alt="Univxrse Logo"
+                width={32}
+                height={32}
+                className="rounded-[4px]"
+              />
+              <span className="font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]">
+                <span className="text-[--color-primary-accent]">UNIV</span>
+                <span className="text-[--color-warm-beige]">XRSE</span>
+              </span>
             </Link>
             <div className="hidden md:flex md:items-center md:gap-3">
               <div className="h-8 w-24 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
@@ -114,8 +124,17 @@ export function Header() {
               className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
               aria-label="Univxrse Home"
             >
-              <span className="text-[--color-primary-accent]">UNIV</span>
-              <span className="text-[--color-warm-beige]">XRSE</span>
+              <Image
+                src="/logo.png"
+                alt="Univxrse Logo"
+                width={32}
+                height={32}
+                className="rounded-[4px]"
+              />
+              <span className="font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]">
+                <span className="text-[--color-primary-accent]">UNIV</span>
+                <span className="text-[--color-warm-beige]">XRSE</span>
+              </span>
               <span className="hidden sm:inline-block w-px h-6 bg-[--color-border] mx-1" aria-hidden="true" />
               <span className="font-sans text-xs text-[--color-muted-text] uppercase tracking-widest">Student Ecosystem</span>
             </Link>
