@@ -6,7 +6,7 @@
 -- CALENDAR EVENTS
 -- ============================================================================
 CREATE TABLE calendar_events (
-    id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     university_id uuid NOT NULL REFERENCES universities(id) ON DELETE CASCADE,
     program_id uuid REFERENCES programs(id) ON DELETE SET NULL,
     semester_id uuid REFERENCES semesters(id) ON DELETE SET NULL,

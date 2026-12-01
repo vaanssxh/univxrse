@@ -54,7 +54,7 @@ export function DashboardPreview() {
                   </h3>
                   <div className="space-y-3" role="list">
                     {/* Announcements will be loaded from Supabase; showing empty state */}
-                    <p className="text-[--color-muted-text] text-sm text-center py-8">
+                    <p className="text-[--color-muted-text] text-sm py-8">
                       No announcements at this time. Check back later or ask your admin to publish announcements.
                     </p>
                   </div>
@@ -70,7 +70,7 @@ export function DashboardPreview() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" role="list">
                     {/* MVP module navigation links */}
                     <article
-                      key="1"
+                      key="announcements"
                       className={cn(
                         "p-4 rounded-[4x] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] hover:bg-[--color-card-background]/50 transition-all cursor-pointer group"
                       )}
@@ -85,7 +85,7 @@ export function DashboardPreview() {
                       <p className="text-[--color-muted-text] text-xs">View system announcements</p>
                     </article>
                     <article
-                      key="2"
+                      key="timetable"
                       className={cn(
                         "p-4 rounded-[4x] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] hover:bg-[--color-card-background]/50 transition-all cursor-pointer group"
                       )}
@@ -100,7 +100,7 @@ export function DashboardPreview() {
                       <p className="text-[--color-muted-text] text-xs">View your schedule</p>
                     </article>
                     <article
-                      key="3"
+                      key="calendar"
                       className={cn(
                         "p-4 rounded-[4x] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] hover:bg-[--color-card-background]/50 transition-all cursor-pointer group"
                       )}
@@ -115,7 +115,7 @@ export function DashboardPreview() {
                       <p className="text-[--color-muted-text] text-xs">Upcoming events</p>
                     </article>
                     <article
-                      key="4"
+                      key="resources"
                       className={cn(
                         "p-4 rounded-[4x] border border-[--color-border] bg-[--color-background]/60 hover:border-[--color-border-hover] hover:bg-[--color-card-background]/50 transition-all cursor-pointer group"
                       )}
@@ -147,7 +147,7 @@ export function DashboardPreview() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Stats section removed - no fabricated data */}
-                <p className="text-[--color-muted-text] text-sm text-center py-8">
+                <p className="text-[--color-muted-text] text-sm py-8">
                   Real statistics will appear once you&apos;ve engaged with your modules.
                 </p>
               </CardContent>

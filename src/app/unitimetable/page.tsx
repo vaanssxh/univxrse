@@ -2,21 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
+
+type TimetableRow = {
+  id: string;
+  name: string;
+  academic_year: string;
+  exam_session: string;
+  created_at: string;
+};
 
 export default function UniTimetablePage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [timetables, setTimetables] = useState<
-    | {
-        id: string;
-        name: string;
-        academic_year: string;
-        semesters: { semester_number: number } | { semester_number: number }[] | null;
-        created_at: string;
-      }[]
-    | null>(null);
+  const [timetables, setTimetables] = useState<TimetableRow[] | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   useEffect(() => {
     const validateSession = async () => {
@@ -35,9 +37,9 @@ export default function UniTimetablePage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/unitimetable");
+      router.push("/?next=/unitimetable");
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   // Fetch timetables after session is validated
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function UniTimetablePage() {
       try {
         const { data, error } = await supabase
           .from("study_resources")
-          .select("*")
+          .select("id, title, academic_year, exam_session, created_at")
           .eq("category", "exam_timetable")
           .eq("status", "approved")
           .order("created_at", { ascending: false })
@@ -55,31 +57,17 @@ export default function UniTimetablePage() {
 
         if (error) throw error;
 
-        // Normalize data for display - each resource has file_path and metadata
-        type TimetableRow = {
-          id: string;
-          title?: string | null;
-          subject_code?: string | null;
-          semester_id?: string | null;
-          created_at: string;
-        };
-        const normalizedData = (data ?? [] as TimetableRow[]).map((item) => ({
+        // Each approved exam timetable is a PDF resource row; show its
+        // title plus the academic year / exam session metadata.
+        const normalized = (data ?? []).map((item) => ({
           id: item.id,
-          name: item.title || "Timetable",
-          academic_year: item.subject_code || "",
-          semesters: item.semester_id ? { semester_number: parseInt(item.semester_id.split('_')[1]) || 1 } : null,
+          name: item.title || "Exam Timetable",
+          academic_year: item.academic_year || "",
+          exam_session: item.exam_session || "",
           created_at: item.created_at,
         }));
 
-        setTimetables(
-          normalizedData as {
-            id: string;
-            name: string;
-            academic_year: string;
-            semesters: { semester_number: number } | { semester_number: number }[] | null;
-            created_at: string;
-          }[]
-        );
+        setTimetables(normalized);
       } catch (err) {
         console.error("Failed to fetch timetables:", err);
         setTimetables(null);
@@ -88,6 +76,33 @@ export default function UniTimetablePage() {
 
     fetchTimetables();
   }, [user, loading, supabase]);
+
+  // Open the timetable PDF via a short-lived signed URL (student-gated)
+  const handleViewPdf = async (timetable: TimetableRow) => {
+    setDownloadingId(timetable.id);
+    try {
+      const response = await fetch("/api/study-resources/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resourceId: timetable.id }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Failed to get download URL");
+      }
+
+      const data = await response.json();
+      if (data.signedUrl) {
+        window.open(data.signedUrl, "_blank");
+      }
+    } catch (err) {
+      console.error("Failed to get download URL:", err);
+      alert("Failed to open the PDF. Please try again.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -130,23 +145,23 @@ export default function UniTimetablePage() {
               <h2 className="font-pixel text-[--color-warm-beige] text-lg sm:text-xl mb-2">
                 {timetable!.name}
               </h2>
-              <p className="text-[--color-muted-text] text-sm">
-                {timetable!.academic_year}
-                {(() => {
-                  const sem = Array.isArray(timetable!.semesters)
-                    ? timetable!.semesters[0]
-                    : timetable!.semesters;
-                  return sem?.semester_number
-                    ? ` • Semester ${sem.semester_number}`
-                    : "";
-                })()}
+              <p className="text-[--color-muted-text] text-sm mb-3">
+                {[timetable!.academic_year, timetable!.exam_session].filter(Boolean).join(" • ") ||
+                  "Exam Timetable"}
               </p>
+              <button
+                onClick={() => handleViewPdf(timetable!)}
+                disabled={downloadingId === timetable!.id}
+                className="px-4 py-2 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-2"
+              >
+                {downloadingId === timetable!.id ? "Preparing…" : "View PDF"}
+              </button>
             </div>
           ))}
 
           {/* Empty state when no timetables */}
           {timetables!.length === 0 && (
-            <p className="text-[--color-muted-text] text-sm text-center py-8">
+            <p className="text-[--color-muted-text] text-sm py-8">
               No timetables found. Ask your admin to publish timetables.
             </p>
           )}

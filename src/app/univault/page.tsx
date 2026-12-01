@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function UniVaultPage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   useEffect(() => {
     const validateSession = async () => {
@@ -26,9 +27,9 @@ export default function UniVaultPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/univault");
+      router.push("/?next=/univault");
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   if (loading) {
     return (

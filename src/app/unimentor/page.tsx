@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function UniMentorPage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   useEffect(() => {
     const validateSession = async () => {
@@ -26,9 +27,9 @@ export default function UniMentorPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/unimentor");
+      router.push("/?next=/unimentor");
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   if (loading) {
     return (

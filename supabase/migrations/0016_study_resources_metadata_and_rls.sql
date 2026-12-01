@@ -64,6 +64,8 @@ DROP POLICY IF EXISTS "Members can view university resources" ON public.study_re
 
 DROP POLICY IF EXISTS "Members can view university events" ON public.calendar_events;
 
+DROP POLICY IF EXISTS "Admins can view university events" ON public.calendar_events;
+
 CREATE POLICY "Admins can view university events"
     ON public.calendar_events
     FOR SELECT
@@ -80,6 +82,8 @@ CREATE POLICY "Admins can view university events"
 -- dashboard's list endpoint, which runs under RLS) needs to see
 -- draft/archived/withdrawn rows for their university. Add the admin view.
 -- INSERT/UPDATE/DELETE admin policies already exist from 0007.
+
+DROP POLICY IF EXISTS "Admins can view university announcements" ON public.announcements;
 
 CREATE POLICY "Admins can view university announcements"
     ON public.announcements

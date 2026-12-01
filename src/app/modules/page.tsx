@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ModuleCards } from "@/components/home/ModuleCards";
 
 export default function ModulesPage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   useEffect(() => {
     // Use getUser() to validate session with Supabase server (not just local getSession())
@@ -29,9 +30,9 @@ export default function ModulesPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/modules");
+      router.push("/?next=/modules");
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   if (loading) {
     return (

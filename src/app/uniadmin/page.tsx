@@ -351,8 +351,8 @@ export default function UniAdminPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Upload failed");
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Upload failed");
       }
 
       setShowUploadModal(false);
@@ -377,8 +377,8 @@ export default function UniAdminPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Update failed");
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Update failed");
       }
 
       setShowEditModal(false);
@@ -405,8 +405,8 @@ export default function UniAdminPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Delete failed");
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Delete failed");
       }
 
       setShowDeleteConfirm(false);

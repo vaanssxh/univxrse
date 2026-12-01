@@ -14,7 +14,7 @@ BEGIN;
 
 -- Add new category column
 ALTER TABLE public.study_resources
-ADD COLUMN category text NOT NULL DEFAULT 'study_material'
+ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'study_material'
 CHECK (category IN ('study_material', 'exam_timetable', 'seating_arrangement', 'question_paper', 'academic_notice', 'other'));
 
 -- ============================================================================

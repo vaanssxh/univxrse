@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function UniHomePage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
@@ -19,6 +19,7 @@ export default function UniHomePage() {
       }[]
     | null>(null);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   useEffect(() => {
     const validateSession = async () => {
@@ -37,9 +38,9 @@ export default function UniHomePage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/unihome");
+      router.push("/?next=/unihome");
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   // Fetch announcements after session is validated
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function UniHomePage() {
     };
 
     fetchAnnouncements();
-  }, [user, loading]);
+  }, [user, loading, supabase]);
 
   if (loading) {
     return (
@@ -105,7 +106,7 @@ export default function UniHomePage() {
             <div key={ann.id} className="pixel-border p-4 sm:p-6 lg:p-8 rounded-[4px] border border-[--color-border] bg-[--color-card-background]">
               <div className="flex items-start gap-3">
                 {/* Priority badge */}
-                <span className="px-2 py-0.5 text-xs font-pixel bg-[--color-primary-accent] text-[--color-background] rounded ml-auto">
+                <span className="px-2 py-0.5 text-xs font-pixel bg-[--color-primary-accent] text-[--color-background] rounded shrink-0">
                   {ann.priority}
                 </span>
 
@@ -119,7 +120,13 @@ export default function UniHomePage() {
                     </p>
                   )}
                   <div className="text-xs mt-2">
-                    <span className="text-[--color-muted-text]">{ann.created_at}</span>
+                    <span className="text-[--color-muted-text]">
+                      {new Date(ann.created_at).toLocaleDateString("en-IN", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
                     {ann.audience !== 'all' && (
                       <span className="ml-2 text-[--color-primary-accent] font-pixel">
                         {ann.audience}
@@ -133,7 +140,7 @@ export default function UniHomePage() {
 
           {/* Empty state when no announcements */}
           {announcements.length === 0 && (
-            <p className="text-[--color-muted-text] text-sm text-center py-8">
+            <p className="text-[--color-muted-text] text-sm py-8">
               No published announcements at this time.
             </p>
           )}

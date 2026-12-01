@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { canAccessUniversity, getAdminScope, isUuid } from "@/lib/roles";
+import type { StorageError } from "@supabase/storage-js";
 
 /**
  * Exam-timetable publishing via the study_resources infrastructure.
@@ -376,12 +377,18 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Not authorized to delete this timetable" }, { status: 403 });
     }
 
-    // Remove the stored PDF first (best effort, then remove duplicates)
+    // Remove the stored PDF FIRST (file-first). Storage removal is admin-gated
+    // by RLS; a missing-object 404 is tolerated, any real storage error aborts
+    // and preserves the row. Duplicate dedup via first-occurrence index.
     const paths = [resource.file_path, resource.storage_path].filter(
       (p, i, arr): p is string => Boolean(p) && arr.indexOf(p) === i
     );
     if (paths.length > 0) {
-      await supabase.storage.from("study-resources").remove(paths);
+      const { error: storageError } = await supabase.storage.from("study-resources").remove(paths);
+      if (storageError && (storageError as StorageError).status !== 404) {
+        console.error("Timetable storage remove error (row preserved):", storageError);
+        return NextResponse.json({ error: "Failed to remove stored PDF" }, { status: 500 });
+      }
     }
 
     const { error: deleteError } = await supabase.from("study_resources").delete().eq("id", id);

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function UniCalendarPage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
@@ -20,6 +20,7 @@ export default function UniCalendarPage() {
       }[]
     | null>(null);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   useEffect(() => {
     const validateSession = async () => {
@@ -40,9 +41,9 @@ export default function UniCalendarPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/unicalendar");
+      router.push("/?next=/unicalendar");
     }
-  }, [user, loading, supabase]);
+  }, [user, loading, router]);
 
   // Fetch events after session is validated
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function UniCalendarPage() {
     };
 
     fetchEvents();
-  }, [user, loading]);
+  }, [user, loading, supabase]);
 
   if (loading) {
     return (
@@ -109,27 +110,36 @@ export default function UniCalendarPage() {
               key={event.id}
               className="pixel-border p-4 sm:p-6 lg:p-8 rounded-[4px] border border-[--color-border] bg-[--color-card-background]"
             >
-              <div className="flex items-start gap-3">
-                {/* Event type badge */}
-                <span className="px-2 py-0.5 text-xs font-pixel bg-[--color-primary-accent] text-[--color-background] rounded ml-auto">
-                  {event.event_type}
-                </span>
-
+              <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-pixel text-[--color-warm-beige] text-lg sm:text-xl mb-1">
-                    {event.title}
-                  </h2>
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-1">
+                    <h2 className="font-pixel text-[--color-warm-beige] text-lg sm:text-xl">
+                      {event.title}
+                    </h2>
+                    {/* Event type badge */}
+                    <span className="px-2 py-0.5 text-xs font-pixel bg-[--color-primary-accent] text-[--color-background] rounded w-fit shrink-0">
+                      {event.event_type}
+                    </span>
+                  </div>
                   {event.description && (
                     <p className="text-[--color-muted-text] text-sm line-clamp-2">
                       {event.description}
                     </p>
                   )}
-                  <div className="text-xs mt-1">
-                    <span className="text-[--color-muted-text]">
-                      {new Date(event.start_date).toLocaleDateString()}
+                  <div className="text-xs mt-1 text-[--color-muted-text]">
+                    <span>
+                      {new Date(event.start_date).toLocaleDateString("en-IN", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
                       {event.end_date ? " — " : ""}
                       {event.end_date &&
-                        new Date(event.end_date).toLocaleDateString()}
+                        new Date(event.end_date).toLocaleDateString("en-IN", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
                     </span>
                   </div>
                 </div>
@@ -139,7 +149,7 @@ export default function UniCalendarPage() {
 
           {/* Empty state when no events */}
           {events.length === 0 && (
-            <p className="text-[--color-muted-text] text-sm text-center py-8">
+            <p className="text-[--color-muted-text] text-sm py-8">
               No calendar events found. Ask your admin to create events.
             </p>
           )}

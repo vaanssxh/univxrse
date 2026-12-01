@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { canAccessUniversity, getAdminScope, isUuid } from "@/lib/roles";
+import type { StorageError } from "@supabase/storage-js";
 
 /**
  * /api/study-resources/upload — admin-only study resource management.
@@ -11,7 +12,9 @@ import { canAccessUniversity, getAdminScope, isUuid } from "@/lib/roles";
  *   semester_id, academic_year, exam_session, source, publish ("true"|"false")
  *
  * PUT (json): { id, status?, title?, description?, academic_year?, exam_session?, source? }
- * DELETE (json): { id } — removes the row AND the stored PDF.
+ * DELETE (json): { id } — removes the stored PDF FIRST, then the row (row-first
+ * delete with unchecked storage cleanup would orphan files; on storage failure the
+ * row is preserved and a 500 returned).
  *
  * Runs under RLS (anon key + session cookies). Server-side ownership:
  * super_admin → any university; university_admin → own university only.
@@ -30,6 +33,10 @@ const RESOURCE_CATEGORIES = [
 ] as const;
 
 const RESOURCE_STATUSES = ["pending", "approved", "rejected", "archived"] as const;
+
+function isMissingObjectError(error: StorageError | null): boolean {
+  return error?.status === 404;
+}
 
 /** Resolve the caller: authenticated user + admin scope. Fails closed. */
 async function requireAdmin(request: Request) {
@@ -298,18 +305,29 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Not authorized to delete this resource" }, { status: 403 });
     }
 
-    // 1. Delete the row first
-    const { error: deleteError } = await supabase.from("study_resources").delete().eq("id", id);
-    if (deleteError) {
-      return NextResponse.json({ error: "Failed to delete resource" }, { status: 500 });
-    }
-
-    // 2. Clean up stored files (best effort — storage delete is admin-gated by RLS)
+    // 1. Remove stored files FIRST (file-first so a failed delete leaves the
+    // row intact). Storage removal is admin-gated by RLS; a 404 for a missing
+    // object is tolerated, any real error aborts without deleting the row.
     const paths = [existing.file_path, existing.storage_path].filter(
       (p, i, arr): p is string => Boolean(p) && arr.indexOf(p) === i
     );
     if (paths.length > 0) {
-      await supabase.storage.from("study-resources").remove(paths);
+      const { error: storageError } = await supabase.storage
+        .from("study-resources")
+        .remove(paths);
+      if (storageError && !isMissingObjectError(storageError)) {
+        console.error("Storage remove error (row preserved):", storageError);
+        return NextResponse.json(
+          { error: "Failed to remove stored file" },
+          { status: 500 }
+        );
+      }
+    }
+
+    // 2. Delete the row
+    const { error: deleteError } = await supabase.from("study_resources").delete().eq("id", id);
+    if (deleteError) {
+      return NextResponse.json({ error: "Failed to delete resource" }, { status: 500 });
     }
 
     return NextResponse.json({ message: "Resource deleted successfully" }, { status: 200 });

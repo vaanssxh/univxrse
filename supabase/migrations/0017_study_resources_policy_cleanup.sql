@@ -38,6 +38,16 @@
 --     We replace it with is_university_admin(university_id) to match the row's
 --     own university.
 --
+--  6. 0012's "Students view approved resources" matched the row's
+--     university against
+--       SELECT university_id FROM public.user_roles
+--       WHERE user_id = auth.uid() LIMIT 1
+--     with no ORDER BY: a user holding roles in MULTIPLE universities saw
+--     approved resources of only one arbitrary university (or none, if the
+--     arbitrarily picked row was filtered out by user_roles RLS). We
+--     replace it with a correlated EXISTS so every university the user
+--     holds a role in is covered (§5).
+--
 -- SECURITY MODEL PRESERVED (and now enforced by the surviving set alone):
 --   - Only super_admin / university_admin write. No student, no moderator.
 --   - Students SELECT only status='approved' for their university.
@@ -73,7 +83,9 @@ DROP POLICY IF EXISTS "University admins delete resources" ON public.study_resou
 -- Broken has_role('university_admin', NULL) viewer set (replaced below):
 DROP POLICY IF EXISTS "Admins view all resources" ON public.study_resources;
 
--- Keep: "Students view approved resources" (0012, correct — relies on 0015 grant).
+-- Nondeterministic LIMIT 1 viewer set (replaced in §5 below):
+DROP POLICY IF EXISTS "Students view approved resources" ON public.study_resources;
+
 -- Keep: "Super admins insert/update/delete resources" (0012, correct for a
 --       global super_admin whose row has university_id IS NULL).
 
@@ -109,10 +121,6 @@ USING (public.is_university_admin(university_id));
 -- ============================================================================
 -- 4. RE-CREATE the admin VIEW policy (correct, deterministic, scoped)
 -- ============================================================================
--- ============================================================================
--- 4. RE-CREATE the admin VIEW policy (correct, deterministic, scoped)
--- ============================================================================
--- ============================================================================
 CREATE POLICY "Admins view all resources"
 ON public.study_resources
 FOR SELECT
@@ -120,6 +128,38 @@ TO authenticated
 USING (
     public.is_super_admin()
     OR public.is_university_admin(university_id)
+);
+
+-- ============================================================================
+-- 5. RE-CREATE the student VIEW policy with a correlated EXISTS
+-- ============================================================================
+-- Deterministic multi-university coverage: a user with roles in several
+-- universities sees approved resources of EACH of them, and rows with
+-- university_id IS NULL (public resources) remain visible as intended.
+-- user_roles RLS (0002) confines the EXISTS subquery to the caller's own
+-- role rows; it requires the 0015 base grant
+-- (GRANT SELECT ON public.user_roles TO authenticated).
+CREATE POLICY "Students view approved resources"
+ON public.study_resources
+FOR SELECT
+TO authenticated
+USING (
+    status = 'approved'
+    AND (
+        university_id IS NULL
+        OR EXISTS (
+            -- Correlate the role's university to the OUTER row's university.
+            -- `university_id` must be explicitly qualified with the outer
+            -- table: an unqualified name binds to user_roles (the innermost
+            -- table that also has a university_id column), turning the
+            -- predicate into the tautology `ur.university_id = ur.university_id`
+            -- and leaking every university's approved resources to any user
+            -- holding any role. Qualifying it preserves university isolation.
+            SELECT 1 FROM public.user_roles ur
+            WHERE ur.user_id = auth.uid()
+            AND ur.university_id = study_resources.university_id
+        )
+    )
 );
 
 COMMIT;

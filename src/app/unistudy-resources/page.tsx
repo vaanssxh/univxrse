@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 type StudyResource = {
   id: string;
@@ -41,6 +41,7 @@ export default function UniStudyResourcesPage() {
   const [loading, setLoading] = useState(true);
   const [resources, setResources] = useState<StudyResource[] | null>(null);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedPriority, setSelectedPriority] = useState<string>("all");
@@ -65,9 +66,9 @@ export default function UniStudyResourcesPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/unistudy-resources");
+      router.push("/?next=/unistudy-resources");
     }
-  }, [user, loading, supabase]);
+  }, [user, loading, supabase, router]);
 
   // Check admin role after session is validated — query user_roles table
   useEffect(() => {
@@ -138,8 +139,8 @@ export default function UniStudyResourcesPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to get download URL");
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Failed to get download URL");
       }
 
       const data = await response.json();
@@ -448,8 +449,8 @@ export default function UniStudyResourcesPage() {
 
           {/* Empty state when no resources */}
           {(!filteredResources || filteredResources.length === 0) && (
-            <div className="pixel-border p-8 text-center border border-[--color-border] bg-[--color-card-background]">
-              <svg className="w-16 h-16 mx-auto text-[--color-muted-text] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <div className="pixel-border p-8 border border-[--color-border] bg-[--color-card-background]">
+              <svg className="w-16 h-16 text-[--color-muted-text] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               <p className="text-[--color-muted-text] text-sm">

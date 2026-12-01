@@ -1,15 +1,6 @@
-"use client";
-
-import { useEffect } from "react";
 import { Card } from "@/components/ui/Card";
 
 export default function PrivacyPage() {
-  useEffect(() => {
-    // Redirect if not signed in (optional — uncomment if you want auth gating)
-    // const { data: { session } } = await supabase.auth.getSession();
-    // if (!session) redirect("/");
-  }, []);
-
   return (
     <div className="min-h-screen bg-[--color-background] pt-16">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
