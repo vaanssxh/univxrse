@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ProfileForm, ProfileFormData } from "@/components/profile/ProfileForm";
 import { ProfileCard } from "@/components/profile/ProfileCard";
 import { Card } from "@/components/ui/Card";
@@ -20,7 +21,8 @@ export default function ProfileEditPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
+  const router = useRouter();
   const authSubscriptionRef = useRef<{ destroy: () => void } | null>(null);
 
   // Subscribe to auth state changes
@@ -32,12 +34,12 @@ export default function ProfileEditPage() {
           setProfile(null);
           setError(null);
           // Redirect to homepage
-          redirect("/");
+          router.push("/");
         }
       }
     );
     authSubscriptionRef.current = { destroy: subscription.unsubscribe.bind(subscription) };
-  }, [supabase]);
+  }, [supabase, router]);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -45,7 +47,8 @@ export default function ProfileEditPage() {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
 
         if (authError || !user) {
-          redirect(`/?next=/profile/edit`);
+          router.push(`/?next=/profile/edit`);
+          return;
         }
 
         const { data: profileData, error: profileError } = await supabase
@@ -87,7 +90,7 @@ export default function ProfileEditPage() {
     };
 
     loadProfile();
-  }, [supabase]);
+  }, [supabase, router]);
 
   const handleEdit = () => {
     setEditing(true);
@@ -114,8 +117,8 @@ export default function ProfileEditPage() {
     return (
       <div className="min-h-screen bg-[--color-background] pt-16">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-2xl mx-auto text-center">
-            <Card variant="pixel" padding="lg" className="text-center">
+          <div className="max-w-2xl mx-auto">
+            <Card variant="pixel" padding="lg">
               <div className="animate-spin w-8 h-8 border-4 border-[--color-primary-accent] border-t-transparent rounded-full mx-auto mb-4" aria-hidden="true" />
               <p className="text-[--color-muted-text]">Loading profile...</p>
             </Card>
@@ -129,19 +132,19 @@ export default function ProfileEditPage() {
     return (
       <div className="min-h-screen bg-[--color-background] pt-16">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-2xl mx-auto text-center">
+          <div className="max-w-2xl mx-auto">
             <Card variant="pixel" padding="lg">
               <svg className="w-12 h-12 text-[--color-error] mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
               <h2 className="font-pixel text-[--color-warm-beige] text-xl mb-2">Unable to Load Profile</h2>
               <p className="text-[--color-muted-text] mb-6">{error ?? "Profile not found"}</p>
-              <a href="/profile" className="inline-flex items-center gap-2 text-[--color-primary-accent] hover:underline">
+              <Link href="/profile" className="inline-flex items-center gap-2 text-[--color-primary-accent] hover:underline">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
                 Back to Profile
-              </a>
+              </Link>
             </Card>
           </div>
         </main>

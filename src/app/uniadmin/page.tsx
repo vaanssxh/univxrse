@@ -2,21 +2,28 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/Card";
 
 type StudyResource = {
   id: string;
+  university_id: string;
+  program_id: string | null;
+  semester_id: string | null;
+  section_id: string | null;
   title: string;
   description: string | null;
-  file_type: string;
-  subject_code: string | null;
+  category: string;
+  academic_year: string | null;
+  exam_session: string | null;
+  source: string | null;
   priority: string;
   status: string;
   audience: string;
   file_path: string;
-  university_id: string | null;
+  storage_path: string | null;
+  uploader_id: string | null;
   created_by: string | null;
   created_at: string;
   approved_at: string | null;
@@ -44,11 +51,19 @@ type Announcement = {
 
 type Timetable = {
   id: string;
-  name: string;
-  academic_year: string;
   university_id: string;
-  program_id: string;
-  semester_id: string;
+  program_id: string | null;
+  semester_id: string | null;
+  title: string;
+  description: string | null;
+  category: string;
+  academic_year: string | null;
+  exam_session: string | null;
+  source: string | null;
+  file_path: string;
+  storage_path: string | null;
+  status: string;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -79,32 +94,42 @@ type UserWithRole = {
   id?: string;
 };
 
-const FILE_TYPES = [
-  { value: "pdf", label: "PDF" },
-  { value: "doc", label: "Document" },
-  { value: "ppt", label: "Presentation" },
-  { value: "image", label: "Image" },
-  { value: "other", label: "Other" },
+// Mirrors RESOURCE_CATEGORIES in src/app/api/study-resources/upload/route.ts
+const RESOURCE_CATEGORIES = [
+  "study_material",
+  "exam_timetable",
+  "seating_arrangement",
+  "question_paper",
+  "academic_notice",
+  "other",
 ] as const;
+
+const RESOURCE_CATEGORY_LABELS: Record<string, string> = {
+  study_material: "Study Material",
+  exam_timetable: "Exam Timetable",
+  seating_arrangement: "Seating Arrangement",
+  question_paper: "Question Paper",
+  academic_notice: "Academic Notice",
+  other: "Other",
+};
 
 const STATUSES = ["pending", "approved", "rejected", "archived"] as const;
 
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
-const ANNOUNCEMENT_STATUSES = ["draft", "published", "archived", "withdrawn"] as const;
-
 const ANNOUNCEMENT_AUDIENCES = ["all", "students", "faculty", "staff", "university_admin"] as const;
 
 const EVENT_TYPES = ["academic", "exam", "holiday", "event", "deadline", "other"] as const;
 
-const CALENDAR_STATUSES = ["draft", "published", "cancelled"] as const;
 
 export default function UniAdminPage() {
   const [user, setUser] = useState<UserWithRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [resources, setResources] = useState<StudyResource[] | null>(null);
   const [resourcesLoading, setResourcesLoading] = useState(false);
+  const [resourcesError, setResourcesError] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
+  const router = useRouter();
 
   // Upload modal state
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -122,10 +147,24 @@ export default function UniAdminPage() {
   const [deletingResourceId, setDeletingResourceId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Admin panels data state
-  const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
-  const [timetables, setTimetables] = useState<Timetable[] | null>(null);
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[] | null>(null);
+  // Admin panels data state — each panel loads and fails independently
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(false);
+  const [announcementsError, setAnnouncementsError] = useState<string | null>(null);
+
+  const [timetables, setTimetables] = useState<Timetable[]>([]);
+  const [timetablesLoading, setTimetablesLoading] = useState(false);
+  const [timetablesError, setTimetablesError] = useState<string | null>(null);
+
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [calendarEventsLoading, setCalendarEventsLoading] = useState(false);
+  const [calendarEventsError, setCalendarEventsError] = useState<string | null>(null);
+
+  // Panel form / action submit states
+  const [announcing, setAnnouncing] = useState(false);
+  const [publishingTimetable, setPublishingTimetable] = useState(false);
+  const [creatingEvent, setCreatingEvent] = useState(false);
+  const [panelActionBusy, setPanelActionBusy] = useState(false);
 
   // Success/error toasts
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -185,116 +224,118 @@ export default function UniAdminPage() {
   // Redirect unauthenticated users
   useEffect(() => {
     if (!loading && !user) {
-      redirect("/?next=/uniadmin");
+      router.push("/?next=/uniadmin");
     }
-  }, [user, loading]);
-
-  // Fetch resources after session + role validated
-  useEffect(() => {
-    if (!user || loading) return;
-
-    const fetchResources = async () => {
-      setResourcesLoading(true);
-      try {
-        let query = supabase
-          .from("study_resources")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        // University admins see only their university's resources
-        const role = user.role;
-        const universityId = user.university_id;
-        if (role === "university_admin" && universityId) {
-          query = query.eq("university_id", universityId);
-        }
-        // super_admin sees all (no filter)
-
-        const { data, error } = await query;
-
-        if (error) throw error;
-        setResources(data || []);
-      } catch (err) {
-        console.error("Failed to fetch study resources:", err);
-        setResources([]);
-      } finally {
-        setResourcesLoading(false);
-      }
-    };
-
-    fetchResources();
-  }, [user, loading, supabase]);
+  }, [user, loading, router]);
 
   const isAdmin = user?.role === "super_admin" || user?.role === "university_admin";
   const isSuperAdmin = user?.role === "super_admin";
   const isUniversityAdmin = user?.role === "university_admin";
   const universityId = user?.university_id;
 
-  // Fetch announcements (super_admin + university admins scoped to their university)
+  // Load study resources (university admins scoped to their university; super admins see all)
+  const refreshResources = useCallback(async () => {
+    setResourcesLoading(true);
+    setResourcesError(null);
+    try {
+      let query = supabase
+        .from("study_resources")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (isUniversityAdmin && universityId) {
+        query = query.eq("university_id", universityId);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      setResources(data || []);
+    } catch (err) {
+      console.error("Failed to fetch study resources:", err);
+      setResourcesError(err instanceof Error ? err.message : "Failed to load study resources");
+    } finally {
+      setResourcesLoading(false);
+    }
+  }, [supabase, isUniversityAdmin, universityId]);
+
   useEffect(() => {
     if (!user || loading) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-time data fetch keyed to auth/user; setState is the fetch's own loading/error state, not a synchronous mirror of a prop.
+    void refreshResources();
+  }, [user, loading, refreshResources]);
 
-    const fetchAnnouncements = async () => {
-      try {
-        let query = "/api/announcements";
-        if (isUniversityAdmin && universityId) {
-          // University admins only see their university's announcements
-          query += `?university_id=${universityId}`;
-        }
-        const response = await fetch(query, { method: "GET" });
-        const data = await response.json();
-        setAnnouncements(data || []);
-      } catch (err) {
-        console.error("Failed to fetch announcements:", err);
-        setAnnouncements([]);
+  // Admin panels load independently: each GET endpoint returns an envelope
+  // ({ announcements | timetables | events, count }); check response.ok first.
+  const fetchAnnouncements = useCallback(async () => {
+    setAnnouncementsLoading(true);
+    setAnnouncementsError(null);
+    try {
+      let query = "/api/announcements";
+      if (isUniversityAdmin && universityId) {
+        query += `?university_id=${universityId}`;
       }
-    };
+      const response = await fetch(query, { method: "GET" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || `Announcements request failed (${response.status})`);
+      setAnnouncements(Array.isArray(data?.announcements) ? data.announcements : []);
+    } catch (err) {
+      console.error("Failed to fetch announcements:", err);
+      setAnnouncements([]);
+      setAnnouncementsError(err instanceof Error ? err.message : "Failed to load announcements");
+    } finally {
+      setAnnouncementsLoading(false);
+    }
+  }, [isUniversityAdmin, universityId]);
 
-    fetchAnnouncements();
-  }, [user, loading, isSuperAdmin, universityId]);
+  const fetchTimetables = useCallback(async () => {
+    setTimetablesLoading(true);
+    setTimetablesError(null);
+    try {
+      let query = "/api/timetables";
+      if (isUniversityAdmin && universityId) {
+        query += `?university_id=${universityId}`;
+      }
+      const response = await fetch(query, { method: "GET" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || `Timetables request failed (${response.status})`);
+      setTimetables(Array.isArray(data?.timetables) ? data.timetables : []);
+    } catch (err) {
+      console.error("Failed to fetch timetables:", err);
+      setTimetables([]);
+      setTimetablesError(err instanceof Error ? err.message : "Failed to load timetables");
+    } finally {
+      setTimetablesLoading(false);
+    }
+  }, [isUniversityAdmin, universityId]);
 
-  // Fetch timetables (super_admin + university admins scoped to their university)
+  const fetchCalendarEvents = useCallback(async () => {
+    setCalendarEventsLoading(true);
+    setCalendarEventsError(null);
+    try {
+      let query = "/api/calendar-events";
+      if (isUniversityAdmin && universityId) {
+        query += `?university_id=${universityId}`;
+      }
+      const response = await fetch(query, { method: "GET" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || `Calendar events request failed (${response.status})`);
+      setCalendarEvents(Array.isArray(data?.events) ? data.events : []);
+    } catch (err) {
+      console.error("Failed to fetch calendar events:", err);
+      setCalendarEvents([]);
+      setCalendarEventsError(err instanceof Error ? err.message : "Failed to load calendar events");
+    } finally {
+      setCalendarEventsLoading(false);
+    }
+  }, [isUniversityAdmin, universityId]);
+
   useEffect(() => {
-    if (!user || loading) return;
-
-    const fetchTimetables = async () => {
-      try {
-        let query = "/api/timetables";
-        if (isUniversityAdmin && universityId) {
-          query += `?university_id=${universityId}`;
-        }
-        const response = await fetch(query, { method: "GET" });
-        const data = await response.json();
-        setTimetables(data || []);
-      } catch (err) {
-        console.error("Failed to fetch timetables:", err);
-        setTimetables([]);
-      }
-    };
-
-    fetchTimetables();
-  }, [user, loading, isSuperAdmin, universityId]);
-
-  // Fetch calendar events (super_admin + university admins scoped to their university)
-  useEffect(() => {
-    if (!user || loading) return;
-
-    const fetchCalendarEvents = async () => {
-      try {
-        let query = "/api/calendar-events";
-        if (isUniversityAdmin && universityId) {
-          query += `?university_id=${universityId}`;
-        }
-        const response = await fetch(query, { method: "GET" });
-        const data = await response.json();
-        setCalendarEvents(data || []);
-      } catch (err) {
-        console.error("Failed to fetch calendar events:", err);
-        setCalendarEvents([]);
-      }
-    };
-
-    fetchCalendarEvents();
-  }, [user, loading, isSuperAdmin, universityId]);
+    if (!user || loading || !isAdmin) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-time panel fetch keyed to auth/admin scope; each fetch manages its own loading/error state, not a synchronous mirror of a prop.
+    void fetchAnnouncements();
+    void fetchTimetables();
+    void fetchCalendarEvents();
+  }, [user, loading, isAdmin, fetchAnnouncements, fetchTimetables, fetchCalendarEvents]);
 
   const handleUploadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -316,20 +357,7 @@ export default function UniAdminPage() {
 
       setShowUploadModal(false);
       setToast({ message: "Resource uploaded successfully", type: "success" });
-      // Refresh resources
-      if (user) {
-        void (async () => {
-          let query = supabase
-            .from("study_resources")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (isUniversityAdmin && universityId) {
-            query = query.eq("university_id", universityId);
-          }
-          const { data } = await query;
-          setResources(data || []);
-        })();
-      }
+      void refreshResources();
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -357,20 +385,7 @@ export default function UniAdminPage() {
       setEditingResource(null);
       setToast({ message: "Resource updated successfully", type: "success" });
 
-      // Refresh resources
-      if (user) {
-        void (async () => {
-          let query = supabase
-            .from("study_resources")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (isUniversityAdmin && universityId) {
-            query = query.eq("university_id", universityId);
-          }
-          const { data } = await query;
-          setResources(data || []);
-        })();
-      }
+      void refreshResources();
     } catch (err) {
       setUpdateError(err instanceof Error ? err.message : "Update failed");
     } finally {
@@ -398,28 +413,116 @@ export default function UniAdminPage() {
       setDeletingResourceId(null);
       setToast({ message: "Resource deleted successfully", type: "success" });
 
-      if (user) {
-        void (async () => {
-          let query = supabase
-            .from("study_resources")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (isUniversityAdmin && universityId) {
-            query = query.eq("university_id", universityId);
-          }
-          const { data } = await query;
-          setResources(data || []);
-        })();
-      }
+      void refreshResources();
     } catch (err) {
       console.error("Delete error:", err);
+      setToast({ message: err instanceof Error ? err.message : "Delete failed", type: "error" });
     } finally {
       setDeleting(false);
     }
   };
 
-  const getCategoryLabel = (fileType: string) => {
-    return FILE_TYPES.find(c => c.value === fileType)?.label || fileType;
+  // Announcement row actions: publish/archive via PUT, withdraw (uni admin) or delete (super admin).
+  const handleAnnouncementAction = async (announcementId: string, action: "publish" | "archive" | "withdraw" | "delete") => {
+    setPanelActionBusy(true);
+    try {
+      if (action === "delete") {
+        const response = await fetch("/api/announcements", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: announcementId }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "Failed to delete announcement");
+        setToast({ message: "Announcement deleted", type: "success" });
+      } else {
+        const status = action === "publish" ? "published" : action === "archive" ? "archived" : "withdrawn";
+        const response = await fetch("/api/announcements", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: announcementId, status }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "Failed to update announcement");
+        setToast({
+          message: action === "publish" ? "Announcement published" : action === "archive" ? "Announcement archived" : "Announcement withdrawn",
+          type: "success",
+        });
+      }
+      void fetchAnnouncements();
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : "Failed to update announcement", type: "error" });
+    } finally {
+      setPanelActionBusy(false);
+    }
+  };
+
+  // Calendar row actions: cancel via PUT (any admin) or delete via DELETE (super admin only).
+  const handleCalendarAction = async (eventId: string, action: "cancel" | "delete") => {
+    setPanelActionBusy(true);
+    try {
+      if (action === "delete") {
+        const response = await fetch("/api/calendar-events", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: eventId }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "Failed to delete event");
+        setToast({ message: "Event deleted", type: "success" });
+      } else {
+        const response = await fetch("/api/calendar-events", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: eventId, status: "cancelled" }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "Failed to cancel event");
+        setToast({ message: "Event cancelled", type: "success" });
+      }
+      void fetchCalendarEvents();
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : "Failed to update event", type: "error" });
+    } finally {
+      setPanelActionBusy(false);
+    }
+  };
+
+  // Timetable row actions: publish/archive via PUT, or open the stored PDF via the signed-URL route.
+  const handleTimetableAction = async (timetableId: string, action: "publish" | "archive" | "view") => {
+    setPanelActionBusy(true);
+    try {
+      if (action === "view") {
+        const response = await fetch("/api/study-resources/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resourceId: timetableId }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "Failed to fetch timetable");
+        window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const status = action === "publish" ? "approved" : "archived";
+      const response = await fetch("/api/timetables", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: timetableId, status }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Failed to update timetable");
+      setToast({ message: action === "publish" ? "Timetable published" : "Timetable archived", type: "success" });
+      void fetchTimetables();
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : "Failed to update timetable", type: "error" });
+      return;
+    } finally {
+      setPanelActionBusy(false);
+    }
+  };
+
+  const getCategoryLabel = (category: string) => {
+    return RESOURCE_CATEGORY_LABELS[category] ?? category;
   };
 
   const getStatusColor = (status: string) => {
@@ -448,7 +551,7 @@ export default function UniAdminPage() {
     return (
       <main className="p-4 sm:p-6 lg:p-8">
         <div className="max-w-3xl mx-auto">
-          <div className="pixel-border p-8 sm:p-12 rounded-[4px] border border-[--color-border] bg-[--color-card-background] text-center">
+          <div className="pixel-border p-8 sm:p-12 rounded-[4px] border border-[--color-border] bg-[--color-card-background]">
             <h1 className="font-pixel text-[--color-warm-beige] text-2xl sm:text-3xl mb-4">UniAdmin</h1>
             <p className="text-[--color-muted-text] text-lg mb-6">
               Administrative tools for faculty and staff — attendance, grading, and analytics.
@@ -457,7 +560,7 @@ export default function UniAdminPage() {
               <p className="text-[--color-muted-text] text-sm mb-3">
                 You have no administrative privileges. Contact your super admin for access.
               </p>
-              <Button variant="ghost" onClick={() => { window.location.href = "/?next=/uniadmin"; }}>
+              <Button variant="ghost" onClick={() => router.push("/?next=/uniadmin")}>
                 Back to Home
               </Button>
             </div>
@@ -484,7 +587,6 @@ export default function UniAdminPage() {
             <Badge role={user.role ?? "student"} universityId={universityId ?? ""} />
             <Button
               onClick={() => setShowUploadModal(true)}
-              className="hidden sm:inline-flex"
             >
               Upload Resource
             </Button>
@@ -534,7 +636,19 @@ export default function UniAdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {resourcesLoading ? (
+                  {resourcesError ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-[--color-error]">
+                        Failed to load resources.{" "}
+                        <button
+                          onClick={() => refreshResources()}
+                          className="underline"
+                        >
+                          Retry
+                        </button>
+                      </td>
+                    </tr>
+                  ) : resourcesLoading ? (
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-[--color-muted-text]">
                         Loading resources...
@@ -557,7 +671,7 @@ export default function UniAdminPage() {
                         </td>
                         <td className="px-4 py-3 text-[--color-muted-text] text-sm">
                           <span className="px-2 py-1 text-xs font-pixel bg-[--color-background] border border-[--color-border] rounded-[4px]">
-                            {getCategoryLabel(res.file_type)}
+                            {getCategoryLabel(res.category)}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-sm">
@@ -618,44 +732,63 @@ export default function UniAdminPage() {
         </Card>
 
         {/* Announcements Panel */}
-        {isSuperAdmin && (
+        {isAdmin && (
           <div key="admin-announcements" className="mt-6 p-4 sm:p-6 rounded-[4px] border border-[--color-border] bg-[--color-card-background] space-y-4">
             <h2 className="font-pixel text-[--color-warm-beige] text-lg mb-3">Announcements</h2>
-            <div className="pixel-border p-3 rounded-[4px] border border-[--color-border] bg-[--color-background]/20">
-              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-3">Create System-Wide Announcement</h3>
+            <div className="pixel-border p-3 sm:p-4 rounded-[4px] border border-[--color-border] bg-[--color-background]/20">
+              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-3">{isSuperAdmin ? "Create System-Wide Announcement" : "Create Announcement"}</h3>
               <form className="space-y-3" onSubmit={async (e) => {
                 e.preventDefault();
-                const title = e.target.querySelector('input[name="announce-title"]') as HTMLInputElement;
-                const content = e.target.querySelector('textarea[name="announce-content"]') as HTMLTextAreaElement;
-                const priority = e.target.querySelector('select[name="announce-priority"]') as HTMLSelectElement;
-                const audience = e.target.querySelector('select[name="announce-audience"]') as HTMLSelectElement;
+                setAnnouncing(true);
+                try {
+                  const target = e.currentTarget;
+                  const title = target.querySelector('input[name="announce-title"]') as HTMLInputElement;
+                  const content = target.querySelector('textarea[name="announce-content"]') as HTMLTextAreaElement;
+                  const priority = target.querySelector('select[name="announce-priority"]') as HTMLSelectElement;
+                  const audience = target.querySelector('select[name="announce-audience"]') as HTMLSelectElement;
 
-                const response = await fetch("/api/announcements", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    title: title?.value,
-                    content: content?.value,
-                    priority: priority?.value,
-                    audience: audience?.value,
-                  }),
-                });
+                  const payload: Record<string, string> = {
+                    title: title?.value ?? "",
+                    priority: priority?.value ?? "normal",
+                    audience: audience?.value ?? "all",
+                  };
+                  const contentValue = content?.value?.trim();
+                  if (contentValue) payload.content = contentValue;
+                  if (isSuperAdmin) {
+                    // Super admins may target a specific university; uni admins are always scoped to their own.
+                    const uniTarget = target.querySelector('input[name="announce-university"]') as HTMLInputElement;
+                    const uniValue = uniTarget?.value?.trim();
+                    if (uniValue) payload.university_id = uniValue;
+                  }
 
-                const data = await response.json();
-                if (response.ok) {
-                  setToast({ message: data.message || "Announcement created", type: "success" });
-                } else {
-                  setToast({ message: data.error || "Failed to create announcement", type: "error" });
+                  const response = await fetch("/api/announcements", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                  });
+
+                  const data = await response.json().catch(() => null);
+                  if (response.ok) {
+                    target.reset();
+                    setToast({ message: data?.message || "Announcement created", type: "success" });
+                    void fetchAnnouncements();
+                  } else {
+                    setToast({ message: data?.error || "Failed to create announcement", type: "error" });
+                  }
+                } catch {
+                  setToast({ message: "Failed to create announcement", type: "error" });
+                } finally {
+                  setAnnouncing(false);
                 }
               }}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Title *</label>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Title *</label>
                     <input name="announce-title" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Priority</label>
-                    <select name="announce-priority">
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Priority</label>
+                    <select name="announce-priority" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm">
                       {PRIORITIES.map((p) => (
                         <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                       ))}
@@ -663,190 +796,328 @@ export default function UniAdminPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Content</label>
+                  <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Content</label>
                   <textarea name="announce-content" rows={3} className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm"></textarea>
                 </div>
-                <div>
-                  <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Audience</label>
-                  <select name="announce-audience">
-                    {ANNOUNCEMENT_AUDIENCES.map((a) => (
-                      <option key={a} value={a}>{a}</option>
-                    ))}
-                  </select>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Audience</label>
+                    <select name="announce-audience" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm">
+                      {ANNOUNCEMENT_AUDIENCES.map((a) => (
+                        <option key={a} value={a}>{a}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {isSuperAdmin && (
+                    <div>
+                      <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">University ID (optional)</label>
+                      <input name="announce-university" placeholder="System-wide" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => {}}>Cancel</Button>
-                  <Button type="submit" loading>Create Announcement</Button>
+                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); }}>Cancel</Button>
+                  <Button type="submit" variant="primary" loading={announcing}>Create Announcement</Button>
                 </div>
               </form>
             </div>
 
             {/* Announcements feed */}
             <div className="mt-4">
-              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-2">System Announcements</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-[--color-border]/50">
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Title</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Priority</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Status</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {announcements?.map((a: Announcement) => (
-                      <tr key={a.id} className="border-b border-[--color-border]/50 hover:bg-[--color-background]/30">
-                        <td className="px-3 py-2 text-[--color-primary-text] text-sm">{a.title}</td>
-                        <td className="px-3 py-2 text-[--color-primary-accent] text-xs font-pixel">{a.priority}</td>
-                        <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{a.status}</td>
-                        <td className="px-3 py-2 text-right">
-                          <Button variant="ghost" size="sm" className="text-[--color-primary-accent] text-xs font-pixel">Edit</Button>
-                          <Button variant="ghost" size="sm" className="text-[--color-error] text-xs font-pixel">Delete</Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-pixel text-[--color-warm-beige] text-sm">{isSuperAdmin ? "System Announcements" : "Announcements"}</h3>
+                <button type="button" onClick={() => void fetchAnnouncements()} className="text-[--color-muted-text] hover:text-[--color-primary-accent] text-xs font-pixel" disabled={announcementsLoading}>Retry</button>
               </div>
-              {announcements?.length === 0 && (
-                <p className="text-[--color-muted-text] text-xs text-center py-2">No announcements</p>
+              {announcementsError ? (
+                <p className="text-[--color-error] text-xs py-2 px-3 border border-[--color-error]/40 bg-[--color-error]/10 rounded-[4px]">{announcementsError}</p>
+              ) : announcementsLoading && announcements.length === 0 ? (
+                <p className="text-[--color-muted-text] text-xs py-2">Loading announcements...</p>
+              ) : announcements.length === 0 ? (
+                <p className="text-[--color-muted-text] text-xs py-2">No announcements</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left min-w-[480px]">
+                    <thead>
+                      <tr className="border-b border-[--color-border]/50">
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Title</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Priority</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Status</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {announcements.map((a) => (
+                        <tr key={a.id} className="border-b border-[--color-border]/50 hover:bg-[--color-background]/30">
+                          <td className="px-3 py-2 text-[--color-primary-text] text-sm">{a.title}</td>
+                          <td className="px-3 py-2 text-[--color-primary-accent] text-xs font-pixel">{a.priority}</td>
+                          <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{a.status}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-[--color-primary-accent] text-xs font-pixel"
+                                loading={panelActionBusy}
+                                onClick={() => void handleAnnouncementAction(a.id, a.status === "published" ? "archive" : "publish")}
+                              >
+                                {a.status === "published" ? "Archive" : "Publish"}
+                              </Button>
+                              {isSuperAdmin ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-[--color-error] text-xs font-pixel"
+                                  loading={panelActionBusy}
+                                  onClick={() => void handleAnnouncementAction(a.id, "delete")}
+                                >
+                                  Delete
+                                </Button>
+                              ) : (
+                                a.status !== "withdrawn" && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-[--color-warning] text-xs font-pixel"
+                                    loading={panelActionBusy}
+                                    onClick={() => void handleAnnouncementAction(a.id, "withdraw")}
+                                  >
+                                    Withdraw
+                                  </Button>
+                                )
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
         )}
 
         {/* Timetables Panel */}
-        {isSuperAdmin && (
+        {isAdmin && (
           <div key="admin-timetables" className="mt-6 p-4 sm:p-6 rounded-[4px] border border-[--color-border] bg-[--color-card-background] space-y-4">
             <h2 className="font-pixel text-[--color-warm-beige] text-lg mb-3">Timetables</h2>
-            <div className="pixel-border p-3 rounded-[4px] border border-[--color-border] bg-[--color-background]/20">
-              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-3">Publish Timetable</h3>
+            <div className="pixel-border p-3 sm:p-4 rounded-[4px] border border-[--color-border] bg-[--color-background]/20">
+              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-3">Publish Timetable (PDF)</h3>
               <form className="space-y-3" onSubmit={async (e) => {
                 e.preventDefault();
-                const name = e.target.querySelector('input[name="timetable-name"]') as HTMLInputElement;
-                const academicYear = e.target.querySelector('input[name="timetable-year"]') as HTMLInputElement;
-                const programId = e.target.querySelector('input[name="timetable-program"]') as HTMLInputElement;
-                const semesterId = e.target.querySelector('input[name="timetable-semester"]') as HTMLInputElement;
+                setPublishingTimetable(true);
+                try {
+                  const target = e.currentTarget;
+                  const fd = new FormData(target);
+                  const uniValue = (target.querySelector('input[name="timetable-university"]') as HTMLInputElement)?.value?.trim();
+                  if (isSuperAdmin && uniValue) fd.set("university_id", uniValue);
+                  const sourceValue = (target.querySelector('input[name="timetable-source"]') as HTMLInputElement)?.value?.trim();
+                  if (sourceValue) fd.set("source", sourceValue);
 
-                const response = await fetch("/api/timetables", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    name: name?.value,
-                    academic_year: academicYear?.value,
-                    program_id: programId?.value,
-                    semester_id: semesterId?.value,
-                  }),
-                });
+                  const response = await fetch("/api/timetables", {
+                    method: "POST",
+                    body: fd,
+                  });
 
-                const data = await response.json();
-                if (response.ok) {
-                  setToast({ message: data.message || "Timetable published", type: "success" });
-                } else {
-                  setToast({ message: data.error || "Failed to publish timetable", type: "error" });
+                  const data = await response.json().catch(() => null);
+                  if (response.ok) {
+                    target.reset();
+                    setToast({ message: data?.message || "Timetable saved", type: "success" });
+                    void fetchTimetables();
+                  } else {
+                    setToast({ message: data?.error || "Failed to publish timetable", type: "error" });
+                  }
+                } catch {
+                  setToast({ message: "Failed to publish timetable", type: "error" });
+                } finally {
+                  setPublishingTimetable(false);
                 }
               }}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Name *</label>
-                    <input name="timetable-name" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Title *</label>
+                    <input name="title" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Academic Year</label>
-                    <input name="timetable-year" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Program ID</label>
-                    <input name="timetable-program" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
-                  </div>
-                  <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Semester ID</label>
-                    <input name="timetable-semester" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Academic Year</label>
+                    <input name="academic_year" placeholder="2026-27" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                 </div>
+                <div>
+                  <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Description</label>
+                  <input name="description" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                </div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Program ID</label>
+                    <input name="program_id" placeholder="UUID (optional)" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                  </div>
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Semester ID</label>
+                    <input name="semester_id" placeholder="UUID (optional)" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Exam Session</label>
+                    <input name="exam_session" placeholder="e.g. End Semester" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                  </div>
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Source</label>
+                    <input name="timetable-source" placeholder="e.g. Exam Board" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                  </div>
+                </div>
+                {isSuperAdmin && (
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">University ID {isUniversityAdmin ? "(optional)" : "*(required)"}</label>
+                    <input name="timetable-university" required={!isUniversityAdmin} placeholder={isUniversityAdmin ? "Own university" : "Required"} className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                  </div>
+                )}
+                <div>
+                  <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">PDF File *</label>
+                  <input name="file" type="file" accept="application/pdf" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm file:mr-3 file:border-0 file:bg-[--color-primary-accent] file:px-3 file:py-1 file:text-[--color-background] file:font-pixel file:text-xs file:rounded-[4px]" />
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" name="publish" value="true" className="h-4 w-4 accent-[--color-primary-accent]" />
+                  <span className="font-mono text-xs text-[--color-warm-beige]">Publish immediately (archives the previous approved version)</span>
+                </label>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => {}}>Cancel</Button>
-                  <Button type="submit" loading>Publish Timetable</Button>
+                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); }}>Cancel</Button>
+                  <Button type="submit" variant="primary" loading={publishingTimetable}>Save Timetable</Button>
                 </div>
               </form>
             </div>
 
             {/* Timetables feed */}
             <div className="mt-4">
-              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-2">Published Timetables</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-[--color-border]/50">
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Name</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Academic Year</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {timetables?.map((t: Timetable) => (
-                      <tr key={t.id} className="border-b border-[--color-border]/50 hover:bg-[--color-background]/30">
-                        <td className="px-3 py-2 text-[--color-primary-text] text-sm">{t.name}</td>
-                        <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{t.academic_year}</td>
-                        <td className="px-3 py-2 text-right">
-                          <Button variant="ghost" size="sm" className="text-[--color-primary-accent] text-xs font-pixel">View</Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-pixel text-[--color-warm-beige] text-sm">Timetables</h3>
+                <button type="button" onClick={() => void fetchTimetables()} className="text-[--color-muted-text] hover:text-[--color-primary-accent] text-xs font-pixel" disabled={timetablesLoading}>Retry</button>
               </div>
-              {timetables?.length === 0 && (
-                <p className="text-[--color-muted-text] text-xs text-center py-2">No timetables</p>
+              {timetablesError ? (
+                <p className="text-[--color-error] text-xs py-2 px-3 border border-[--color-error]/40 bg-[--color-error]/10 rounded-[4px]">{timetablesError}</p>
+              ) : timetablesLoading && timetables.length === 0 ? (
+                <p className="text-[--color-muted-text] text-xs py-2">Loading timetables...</p>
+              ) : timetables.length === 0 ? (
+                <p className="text-[--color-muted-text] text-xs py-2">No timetables</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left min-w-[480px]">
+                    <thead>
+                      <tr className="border-b border-[--color-border]/50">
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Title</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Year</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Status</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {timetables.map((t: Timetable) => (
+                        <tr key={t.id} className="border-b border-[--color-border]/50 hover:bg-[--color-background]/30">
+                          <td className="px-3 py-2 text-[--color-primary-text] text-sm">{t.title}</td>
+                          <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{t.academic_year ?? "—"}</td>
+                          <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{t.status}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-[--color-primary-accent] text-xs font-pixel"
+                                loading={panelActionBusy}
+                                onClick={() => void handleTimetableAction(t.id, "view")}
+                              >
+                                View
+                              </Button>
+                              {t.status !== "approved" ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-[--color-success] text-xs font-pixel"
+                                  loading={panelActionBusy}
+                                  onClick={() => void handleTimetableAction(t.id, "publish")}
+                                >
+                                  Publish
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-[--color-muted-text] text-xs font-pixel"
+                                  loading={panelActionBusy}
+                                  onClick={() => void handleTimetableAction(t.id, "archive")}
+                                >
+                                  Archive
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
         )}
 
         {/* Calendar Events Panel */}
-        {isSuperAdmin && (
+        {isAdmin && (
           <div key="admin-calendar-events" className="mt-6 p-4 sm:p-6 rounded-[4px] border border-[--color-border] bg-[--color-card-background] space-y-4">
             <h2 className="font-pixel text-[--color-warm-beige] text-lg mb-3">Calendar Events</h2>
-            <div className="pixel-border p-3 rounded-[4px] border border-[--color-border] bg-[--color-background]/20">
+            <div className="pixel-border p-3 sm:p-4 rounded-[4px] border border-[--color-border] bg-[--color-background]/20">
               <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-3">Create Calendar Event</h3>
               <form className="space-y-3" onSubmit={async (e) => {
                 e.preventDefault();
-                const title = e.target.querySelector('input[name="calendar-title"]') as HTMLInputElement;
-                const description = e.target.querySelector('textarea[name="calendar-desc"]') as HTMLTextAreaElement;
-                const eventType = e.target.querySelector('select[name="calendar-event-type"]') as HTMLSelectElement;
-                const startDate = e.target.querySelector('input[name="calendar-start"]') as HTMLInputElement;
-                const endDate = e.target.querySelector('input[name="calendar-end"]') as HTMLInputElement;
+                setCreatingEvent(true);
+                try {
+                  const target = e.currentTarget;
+                  const title = (target.querySelector('input[name="calendar-title"]') as HTMLInputElement)?.value?.trim() ?? "";
+                  const description = (target.querySelector('textarea[name="calendar-desc"]') as HTMLTextAreaElement)?.value?.trim();
+                  const eventType = (target.querySelector('select[name="calendar-event-type"]') as HTMLSelectElement)?.value;
+                  const startDate = (target.querySelector('input[name="calendar-start"]') as HTMLInputElement)?.value;
+                  const endDate = (target.querySelector('input[name="calendar-end"]') as HTMLInputElement)?.value;
+                  const locationValue = (target.querySelector('input[name="calendar-location"]') as HTMLInputElement)?.value?.trim();
+                  const allDay = (target.querySelector('input[name="calendar-allday"]') as HTMLInputElement)?.checked === true;
+                  const uniValue = (target.querySelector('input[name="calendar-university"]') as HTMLInputElement)?.value?.trim() || null;
 
-                const response = await fetch("/api/calendar-events", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    title: title?.value,
-                    description: description?.value,
-                    event_type: eventType?.value,
-                    start_date: startDate?.value,
-                    end_date: endDate?.value,
-                  }),
-                });
+                  const payload: Record<string, string | boolean> = { title, start_date: startDate };
+                  if (description) payload.description = description;
+                  if (eventType) payload.event_type = eventType;
+                  if (endDate) payload.end_date = endDate; // empty end_date → 400; omit instead
+                  if (locationValue) payload.location = locationValue;
+                  payload.all_day = allDay;
+                  if (isSuperAdmin && uniValue) payload.university_id = uniValue;
 
-                const data = await response.json();
-                if (response.ok) {
-                  setToast({ message: data.message || "Calendar event created", type: "success" });
-                } else {
-                  setToast({ message: data.error || "Failed to create calendar event", type: "error" });
+                  const response = await fetch("/api/calendar-events", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                  });
+
+                  const data = await response.json().catch(() => null);
+                  if (response.ok) {
+                    target.reset();
+                    setToast({ message: data?.message || "Calendar event created", type: "success" });
+                    void fetchCalendarEvents();
+                  } else {
+                    setToast({ message: data?.error || "Failed to create calendar event", type: "error" });
+                  }
+                } catch {
+                  setToast({ message: "Failed to create calendar event", type: "error" });
+                } finally {
+                  setCreatingEvent(false);
                 }
               }}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Title *</label>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Title *</label>
                     <input name="calendar-title" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Event Type</label>
-                    <select name="calendar-event-type">
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Event Type</label>
+                    <select name="calendar-event-type" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm">
+                      <option value="">—</option>
                       {EVENT_TYPES.map((t) => (
                         <option key={t} value={t}>{t}</option>
                       ))}
@@ -854,55 +1125,104 @@ export default function UniAdminPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Description</label>
+                  <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Description</label>
                   <textarea name="calendar-desc" rows={3} className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm"></textarea>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">Start Date</label>
-                    <input name="calendar-start" type="datetime-local" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Start Date *</label>
+                    <input name="calendar-start" type="datetime-local" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                   <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-sm mb-1">End Date</label>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">End Date</label>
                     <input name="calendar-end" type="datetime-local" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                 </div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Location</label>
+                    <input name="calendar-location" placeholder="e.g. Seminar Hall A" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                  </div>
+                  <div>
+                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                      University ID {isUniversityAdmin ? "(optional)" : "*(required)"}
+                    </label>
+                    {isSuperAdmin && (
+                      <input name="calendar-university" required={!isUniversityAdmin} placeholder={isUniversityAdmin ? "Own university" : "Required"} className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
+                    )}
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" name="calendar-allday" className="h-4 w-4 accent-[--color-primary-accent]" />
+                  <span className="font-mono text-xs text-[--color-warm-beige]">All day</span>
+                </label>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => {}}>Cancel</Button>
-                  <Button type="submit" loading>Create Event</Button>
+                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); }}>Cancel</Button>
+                  <Button type="submit" variant="primary" loading={creatingEvent}>Create Event</Button>
                 </div>
               </form>
             </div>
 
             {/* Calendar events feed */}
             <div className="mt-4">
-              <h3 className="font-pixel text-[--color-warm-beige] text-sm mb-2">Published Events</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-[--color-border]/50">
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Title</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Type</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Status</th>
-                      <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {calendarEvents?.map((e: CalendarEvent) => (
-                      <tr key={e.id} className="border-b border-[--color-border]/50 hover:bg-[--color-background]/30">
-                        <td className="px-3 py-2 text-[--color-primary-text] text-sm">{e.title}</td>
-                        <td className="px-3 py-2 text-[--color-primary-accent] text-xs font-pixel">{e.event_type}</td>
-                        <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{e.status}</td>
-                        <td className="px-3 py-2 text-right">
-                          <Button variant="ghost" size="sm" className="text-[--color-primary-accent] text-xs font-pixel">View</Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-pixel text-[--color-warm-beige] text-sm">Events</h3>
+                <button type="button" onClick={() => void fetchCalendarEvents()} className="text-[--color-muted-text] hover:text-[--color-primary-accent] text-xs font-pixel" disabled={calendarEventsLoading}>Retry</button>
               </div>
-              {calendarEvents?.length === 0 && (
-                <p className="text-[--color-muted-text] text-xs text-center py-2">No events</p>
+              {calendarEventsError ? (
+                <p className="text-[--color-error] text-xs py-2 px-3 border border-[--color-error]/40 bg-[--color-error]/10 rounded-[4px]">{calendarEventsError}</p>
+              ) : calendarEventsLoading && calendarEvents.length === 0 ? (
+                <p className="text-[--color-muted-text] text-xs py-2">Loading events...</p>
+              ) : calendarEvents.length === 0 ? (
+                <p className="text-[--color-muted-text] text-xs py-2">No events</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left min-w-[480px]">
+                    <thead>
+                      <tr className="border-b border-[--color-border]/50">
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Title</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Type</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs">Status</th>
+                        <th className="px-3 py-2 font-pixel text-[--color-warm-beige] text-xs text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {calendarEvents.map((e: CalendarEvent) => (
+                        <tr key={e.id} className="border-b border-[--color-border]/50 hover:bg-[--color-background]/30">
+                          <td className="px-3 py-2 text-[--color-primary-text] text-sm">{e.title}</td>
+                          <td className="px-3 py-2 text-[--color-primary-accent] text-xs font-pixel">{e.event_type ?? "—"}</td>
+                          <td className="px-3 py-2 text-[--color-warm-beige] text-xs">{e.status}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              {e.status !== "cancelled" && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-[--color-warning] text-xs font-pixel"
+                                  loading={panelActionBusy}
+                                  onClick={() => void handleCalendarAction(e.id, "cancel")}
+                                >
+                                  Cancel
+                                </Button>
+                              )}
+                              {isSuperAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-[--color-error] text-xs font-pixel"
+                                  loading={panelActionBusy}
+                                  onClick={() => void handleCalendarAction(e.id, "delete")}
+                                >
+                                  Delete
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
@@ -918,7 +1238,7 @@ export default function UniAdminPage() {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowUploadModal(false)}
           />
-          <Card variant="pixel" className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-0 sm:max-w-lg sm:p-0">
+          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Upload Study Resource</CardTitle>
             </CardHeader>
@@ -958,23 +1278,12 @@ export default function UniAdminPage() {
                       required
                       className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
                     >
-                      {FILE_TYPES.map((cat) => (
-                        <option key={cat.value} value={cat.value}>{cat.label}</option>
+                      {RESOURCE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>{RESOURCE_CATEGORY_LABELS[cat]}</option>
                       ))}
                     </select>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="subject_code" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
-                        Subject Code
-                      </label>
-                      <input
-                        id="subject_code"
-                        name="subject_code"
-                        type="text"
-                        className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
-                      />
-                    </div>
                     <div>
                       <label htmlFor="priority" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
                         Priority
@@ -989,23 +1298,80 @@ export default function UniAdminPage() {
                         ))}
                       </select>
                     </div>
+                    <div>
+                      <label htmlFor="audience" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
+                        Audience
+                      </label>
+                      <select
+                        id="audience"
+                        name="audience"
+                        className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
+                      >
+                        <option value="all">All Users</option>
+                        <option value="students">Students</option>
+                        <option value="faculty">Faculty</option>
+                        <option value="staff">Staff</option>
+                        <option value="university_admin">University Admins</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="academic_year" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
+                        Academic Year
+                      </label>
+                      <input
+                        id="academic_year"
+                        name="academic_year"
+                        type="text"
+                        placeholder="e.g. 2026-27"
+                        className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="exam_session" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
+                        Exam Session
+                      </label>
+                      <input
+                        id="exam_session"
+                        name="exam_session"
+                        type="text"
+                        placeholder="e.g. End Semester"
+                        className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
+                      />
+                    </div>
                   </div>
                   <div>
-                    <label htmlFor="audience" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
-                      Audience
+                    <label htmlFor="source" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
+                      Source
                     </label>
-                    <select
-                      id="audience"
-                      name="audience"
+                    <input
+                      id="source"
+                      name="source"
+                      type="text"
+                      placeholder="e.g. Department of CS"
                       className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
-                    >
-                      <option value="all">All Users</option>
-                      <option value="students">Students</option>
-                      <option value="faculty">Faculty</option>
-                      <option value="staff">Staff</option>
-                      <option value="university_admin">University Admins</option>
-                    </select>
+                    />
                   </div>
+                  {isSuperAdmin && (
+                    <div>
+                      <label htmlFor="university_id" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
+                        University ID *
+                      </label>
+                      <input
+                        id="university_id"
+                        name="university_id"
+                        type="text"
+                        required
+                        placeholder="Required"
+                        className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
+                      />
+                    </div>
+                  )}
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="publish" value="true" className="h-4 w-4 accent-[--color-primary-accent]" />
+                    <span className="font-mono text-xs text-[--color-warm-beige]">Publish immediately (status: approved)</span>
+                  </label>
                   <div>
                     <label htmlFor="file" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
                       PDF File *
@@ -1049,7 +1415,7 @@ export default function UniAdminPage() {
             onClick={() => setShowEditModal(false)}
           />
           {editingResource && (
-            <Card variant="pixel" className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-0 sm:max-w-lg sm:p-0">
+            <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto">
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Update Resource Status</CardTitle>
               </CardHeader>
@@ -1105,7 +1471,7 @@ export default function UniAdminPage() {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowDeleteConfirm(false)}
           />
-          <Card variant="pixel" className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-0 sm:max-w-lg sm:p-0">
+          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Delete Resource</CardTitle>
             </CardHeader>
