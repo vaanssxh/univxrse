@@ -209,37 +209,34 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            <div className="pt-4 border-t border-[--color-border] flex flex-col gap-3">
-              <Link href="/modules" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="ghost" size="md" fullWidth>
-                  Explore Modules
-                </Button>
-              </Link>
-              {isSignedIn ? (
-                <>
-                  <Link href="/modules" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="secondary" size="md" fullWidth>
-                      Dashboard
-                    </Button>
-                  </Link>
-                  <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="secondary" size="md" fullWidth>
-                      Profile
-                    </Button>
-                  </Link>
-                  <Button variant="ghost" size="md" fullWidth onClick={handleSignOut}>
-                    Sign Out
+          </div>
+
+          {/* Persistent mobile action bar — always visible below nav links */}
+          <div className="mt-3 pt-3 border-t border-[--color-border] flex flex-col gap-2 px-2">
+            {isSignedIn ? (
+              <>
+                <Link href="/modules" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="secondary" size="md" fullWidth>
+                    Dashboard
                   </Button>
-                </>
-              ) : (
-                <>
-                  <GoogleSignInButton variant="secondary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full" />
-                  <GoogleSignInButton variant="primary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full">
-                    Get Started
-                  </GoogleSignInButton>
-                </>
-              )}
-            </div>
+                </Link>
+                <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="secondary" size="md" fullWidth>
+                    Profile
+                  </Button>
+                </Link>
+                <Button variant="ghost" size="md" fullWidth onClick={handleSignOut}>
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <>
+                <GoogleSignInButton variant="secondary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full" />
+                <GoogleSignInButton variant="primary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full">
+                  Get Started
+                </GoogleSignInButton>
+              </>
+            )}
           </div>
         </div>
       </nav>

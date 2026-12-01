@@ -1,11 +1,65 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
+import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
 
 export function Hero() {
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [supabase] = useState(() => createClient());
+
+  useEffect(() => {
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setIsSignedIn(!!session?.user);
+      setLoading(false);
+    };
+    checkSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsSignedIn(!!session?.user);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  // Avoid showing hero before auth state is resolved to prevent CTA flicker
+  if (loading) {
+    return (
+      <section
+        className="relative min-h-[75vh] flex items-center justify-center pt-16 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden"
+        aria-labelledby="hero-title"
+      >
+        <div className="absolute inset-0 bg-grid-pattern" aria-hidden="true" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[--color-card-background]/5 to-[--color-background] pointer-events-none" aria-hidden="true" />
+        <div className="relative mx-auto max-w-7xl text-center">
+          <div className="mb-6 animate-fade-in">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[--color-card-background] border border-[--color-border] text-[--color-muted-text] text-xs font-medium uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 rounded-full bg-[--color-primary-accent] animate-pulse-soft" aria-hidden="true" />
+              Early Access Preview — Foundation Release
+            </span>
+          </div>
+          <h1
+            id="hero-title"
+            className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl lg:text-6xl leading-[1.0] tracking-tighter mb-4 animate-slide-up"
+            style={{ animationDelay: "100ms" }}
+          >
+            <span className="block text-[--color-primary-accent]">UNIV</span>
+            <span className="block text-[--color-warm-beige]">XRSE</span>
+          </h1>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12 animate-slide-up" style={{ animationDelay: "300ms" }}>
+            <div className="h-12 w-40 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+            <div className="h-12 w-40 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className="relative min-h-[75vh] flex items-center justify-center pt-16 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden"
@@ -24,7 +78,7 @@ export function Hero() {
 
         <h1
           id="hero-title"
-          className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl lg:text-6xl leading-[1.0] tracking-tighter mb-4 animate-slide-up"
+          className="font-pixel text-[--color-warm-beige] text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl leading-[1.0] tracking-tighter mb-4 animate-slide-up"
           style={{ animationDelay: "100ms" }}
         >
           <span className="block text-[--color-primary-accent]">UNIV</span>
@@ -32,7 +86,7 @@ export function Hero() {
         </h1>
 
         <p
-          className="font-sans text-[--color-primary-text] text-base md:text-lg max-w-2xl mx-auto mb-8 leading-relaxed animate-slide-up"
+          className="font-sans text-[--color-primary-text] text-sm sm:text-base md:text-lg max-w-xl sm:max-w-2xl mx-auto mb-6 sm:mb-8 leading-relaxed animate-slide-up"
           style={{ animationDelay: "200ms" }}
         >
           A modern, multi-university student ecosystem. Your dashboard, documents, calendar,
@@ -40,22 +94,31 @@ export function Hero() {
         </p>
 
         <div
-          className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12 animate-slide-up"
+          className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8 sm:mb-12 animate-slide-up"
           style={{ animationDelay: "300ms" }}
         >
-          <GoogleSignInButton variant="primary" size="lg" redirectTo="/auth/callback?next=/modules">
-            Get Started Free
-          </GoogleSignInButton>
-          <Link href="/modules">
-            <Button variant="secondary" size="lg">
-              Explore Modules
-            </Button>
-          </Link>
-          <GoogleSignInButton variant="secondary" size="lg" redirectTo="/auth/callback?next=/modules" />
+          {isSignedIn ? (
+            <Link href="/modules">
+              <Button variant="primary" size="lg">
+                Go to Dashboard
+              </Button>
+            </Link>
+          ) : (
+            <>
+              <GoogleSignInButton variant="primary" size="lg" redirectTo="/auth/callback?next=/modules">
+                Get Started Free
+              </GoogleSignInButton>
+              <Link href="/modules">
+                <Button variant="secondary" size="lg">
+                  Explore Modules
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
 
         <div
-          className="flex flex-wrap items-center justify-center gap-4 text-[--color-muted-text] text-xs sm:text-sm animate-fade-in"
+          className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[--color-muted-text] text-xs sm:text-sm animate-fade-in"
           style={{ animationDelay: "400ms" }}
         >
           <span className="flex items-center gap-1.5">

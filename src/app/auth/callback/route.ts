@@ -39,34 +39,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(errorUrl);
   }
 
-  // Validate redirect path to prevent open redirects
-  const safeRedirect = validateRedirectPath(next);
-
-  return NextResponse.redirect(new URL(safeRedirect, request.url));
-}
-
-function validateRedirectPath(path: string): string {
-  // Only allow relative paths that start with /
-  // Block external URLs, protocol-relative URLs, and suspicious patterns
-  if (!path.startsWith("/") || path.startsWith("//")) {
-    return "/";
+  // Validate next param — allow /modules and sub-paths only
+  const allowedPrefixes = ["/modules", "/profile", "/uniadmin", "/unistudy-resources", "/unitimetable", "/unicalendar"];
+  if (!allowedPrefixes.some(p => next === p || next.startsWith(p + "/")) && next !== "/") {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Block paths that could be used for open redirects
-  const blockedPatterns = [
-    /\/\//,
-    /\\/,
-    /^\/api\//,
-    /^\/auth\/sign/,
-    /^\/_next\//,
-    /^\/static\//,
-  ];
-
-  for (const pattern of blockedPatterns) {
-    if (pattern.test(path)) {
-      return "/";
-    }
-  }
-
-  return path;
+  return NextResponse.redirect(new URL(next, request.url));
 }

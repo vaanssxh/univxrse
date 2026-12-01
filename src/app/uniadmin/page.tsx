@@ -135,6 +135,7 @@ export default function UniAdminPage() {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Edit modal state
   const [showEditModal, setShowEditModal] = useState(false);
@@ -356,6 +357,7 @@ export default function UniAdminPage() {
       }
 
       setShowUploadModal(false);
+      setSelectedFile(null);
       setToast({ message: "Resource uploaded successfully", type: "success" });
       void refreshResources();
     } catch (err) {
@@ -1382,8 +1384,53 @@ export default function UniAdminPage() {
                       type="file"
                       accept="application/pdf"
                       required
-                      className="block w-full text-[--color-warm-beige] text-sm file:mr-4 file:py-2 file:px-4 file:rounded-[4px] file:border-0 file:text-[--color-primary-text] file:bg-[--color-primary-accent] hover:file:bg-[--color-secondary-accent]"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        if (f && f.type !== "application/pdf") {
+                          setUploadError("Please select a valid PDF file.");
+                          setSelectedFile(null);
+                          // Reset the input so re-selecting the same file fires onChange
+                          const inp = e.currentTarget as HTMLInputElement;
+                          void (inp.value = "");
+                        } else {
+                          setUploadError(null);
+                          setSelectedFile(f);
+                        }
+                      }}
                     />
+                    {!selectedFile ? (
+                      <label
+                        htmlFor="file"
+                        className="flex items-center justify-center gap-2 w-full px-4 py-3 border-2 border-dashed border-[--color-border] rounded-[4px] cursor-pointer text-[--color-muted-text] text-sm font-mono transition-colors hover:border-[--color-primary-accent]/60 hover:text-[--color-primary-accent]"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        Choose PDF…
+                      </label>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2 px-4 py-3 border border-[--color-border] rounded-[4px] bg-[--color-card-background]">
+                        <span className="font-mono text-sm text-[--color-warm-beige] truncate flex-1 min-w-0" title={selectedFile.name}>
+                          📄 {selectedFile.name}
+                          <span className="text-[--color-muted-text] ml-2 text-xs">
+                            ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedFile(null);
+                            const inp = document.getElementById("file") as HTMLInputElement;
+                            if (inp) inp.value = "";
+                          }}
+                          className="shrink-0 px-2 py-1 text-xs font-pixel text-[--color-error] border border-[--color-error]/40 rounded-[4px] hover:bg-[--color-error]/20 transition-colors"
+                          aria-label="Remove selected file"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
                   </div>
                   {uploadError && (
                     <div className="px-4 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-pixel">
@@ -1394,8 +1441,8 @@ export default function UniAdminPage() {
                     <Button type="button" variant="outline" size="sm" onClick={() => setShowUploadModal(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" loading={uploading} disabled={uploading}>
-                      {uploading ? "Uploading…" : "Upload Resource"}
+                    <Button type="submit" loading={uploading} disabled={uploading || !selectedFile}>
+                      {uploading ? "Uploading…" : !selectedFile ? "Select a PDF First" : "Upload Resource"}
                     </Button>
                   </div>
                 </div>
