@@ -937,7 +937,8 @@ export default function UniAdminPage() {
                   } else {
                     setToast({ message: data?.error || "Failed to publish timetable", type: "error" });
                   }
-                } catch {
+                } catch (err) {
+                  console.error("Timetable publish error:", err);
                   setToast({ message: "Failed to publish timetable", type: "error" });
                 } finally {
                   setPublishingTimetable(false);
@@ -1113,7 +1114,8 @@ export default function UniAdminPage() {
                   } else {
                     setToast({ message: data?.error || "Failed to create calendar event", type: "error" });
                   }
-                } catch {
+                } catch (err) {
+                  console.error("Calendar event create error:", err);
                   setToast({ message: "Failed to create calendar event", type: "error" });
                 } finally {
                   setCreatingEvent(false);
