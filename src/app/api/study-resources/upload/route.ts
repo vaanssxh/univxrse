@@ -39,7 +39,7 @@ function isMissingObjectError(error: StorageError | null): boolean {
 }
 
 /** Resolve the caller: authenticated user + admin scope. Fails closed. */
-async function requireAdmin(request: Request) {
+async function requireAdmin() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -91,7 +91,7 @@ function resolveUniversity(
 }
 
 export async function POST(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, user, scope } = authz;
 
@@ -220,7 +220,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
@@ -265,7 +265,7 @@ export async function PUT(request: NextRequest) {
       .from("study_resources")
       .update(updates)
       .eq("id", id)
-      .select()
+      .select("id, university_id, program_id, semester_id, academic_year, title, description, category, status, file_path, storage_path, created_at")
       .single();
 
     if (updateError) {
@@ -280,7 +280,7 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 

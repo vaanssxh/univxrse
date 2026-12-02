@@ -356,9 +356,16 @@ export default function UniAdminPage() {
         throw new Error(error?.error || "Upload failed");
       }
 
+      const result = await response.json().catch(() => null);
       setShowUploadModal(false);
       setSelectedFile(null);
-      setToast({ message: "Resource uploaded successfully", type: "success" });
+      // Reset form fields explicitly
+      const form = e.currentTarget;
+      form.reset();
+      setToast({
+        message: result?.message || "Resource uploaded successfully",
+        type: "success",
+      });
       void refreshResources();
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed");
@@ -411,8 +418,8 @@ export default function UniAdminPage() {
         throw new Error(error?.error || "Delete failed");
       }
 
-      setShowDeleteConfirm(false);
       setDeletingResourceId(null);
+      setShowDeleteConfirm(false);
       setToast({ message: "Resource deleted successfully", type: "success" });
 
       void refreshResources();
@@ -777,7 +784,8 @@ export default function UniAdminPage() {
                   } else {
                     setToast({ message: data?.error || "Failed to create announcement", type: "error" });
                   }
-                } catch {
+                } catch (err) {
+                  console.error("Announcement create error:", err);
                   setToast({ message: "Failed to create announcement", type: "error" });
                 } finally {
                   setAnnouncing(false);

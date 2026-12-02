@@ -26,7 +26,7 @@ const ANNOUNCEMENT_STATUSES = ["draft", "published", "archived", "withdrawn"] as
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 const AUDIENCES = ["all", "students", "faculty", "staff", "university_admin"] as const;
 
-async function requireAdmin(request: Request) {
+async function requireAdmin() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -75,7 +75,7 @@ function resolveCreateUniversity(
 
 // GET /api/announcements?university_id=&status=&priority=
 export async function GET(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
@@ -100,9 +100,9 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from("announcements")
-      .select("*")
+      .select("id, university_id, title, priority, status, published_at, archived_at, created_at")
       .order("created_at", { ascending: false })
-      .limit(200);
+      .limit(50);
 
     if (universityId) {
       query = query.eq("university_id", universityId);
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/announcements — create (status defaults to "draft")
 export async function POST(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, user, scope } = authz;
 
@@ -193,7 +193,7 @@ export async function POST(request: NextRequest) {
         published_at: finalStatus === "published" ? new Date().toISOString() : null,
         created_by: user.id,
       })
-      .select()
+      .select("id, university_id, title, priority, status, published_at, created_at")
       .single();
 
     if (insertError) {
@@ -213,7 +213,7 @@ export async function POST(request: NextRequest) {
 
 // PUT /api/announcements — full edit + status transitions
 export async function PUT(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
@@ -273,7 +273,7 @@ export async function PUT(request: NextRequest) {
       .from("announcements")
       .update(updates)
       .eq("id", id)
-      .select()
+      .select("id, university_id, title, priority, status, published_at, created_at")
       .single();
 
     if (updateError) {
@@ -289,7 +289,7 @@ export async function PUT(request: NextRequest) {
 
 // DELETE /api/announcements — super_admin only (0007 RLS)
 export async function DELETE(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 

@@ -27,8 +27,12 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh session if expired - required for Server Components
-  await supabase.auth.getUser();
+  // Skip expensive getUser() for API routes — handlers perform their own auth.
+  // This eliminates the redundant Auth round-trip on every API call.
+  const url = request.nextUrl.pathname;
+  if (!url.startsWith("/api/")) {
+    await supabase.auth.getUser();
+  }
 
   return supabaseResponse;
 }

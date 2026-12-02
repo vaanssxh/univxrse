@@ -42,7 +42,7 @@ type TimetableRow = {
 };
 
 /** 1. Validate session + admin scope for a request. */
-async function requireAdmin(request: Request) {
+async function requireAdmin() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -101,7 +101,7 @@ async function archivePreviousTimetables(
 // Admin: list exam timetables. University admins are scoped to their own
 // universities (enforced by RLS + this handler).
 export async function GET(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope, user } = authz;
 
@@ -123,10 +123,10 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from("study_resources")
-      .select("*")
+      .select("id, university_id, program_id, semester_id, academic_year, title, description, category, status, file_path, storage_path, created_at, updated_at")
       .eq("category", "exam_timetable")
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(50);
 
     if (universityId) {
       query = query.eq("university_id", universityId);
@@ -156,7 +156,7 @@ export async function GET(request: NextRequest) {
 // Fields: file, title, description, university_id, program_id, semester_id,
 // academic_year, exam_session, source, publish ("true"|"false").
 export async function POST(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, user, scope } = authz;
 
@@ -268,7 +268,7 @@ export async function POST(request: NextRequest) {
         uploader_id: user.id,
         created_by: user.id,
       })
-      .select()
+      .select("id, university_id, program_id, semester_id, academic_year, title, description, category, status, file_path, storage_path, created_at")
       .single();
 
     if (insertError) {
@@ -291,7 +291,7 @@ export async function POST(request: NextRequest) {
 // PUT /api/timetables — status transitions: { id, status: 'pending' | 'approved' | 'archived' }
 // Publishing archives the previously approved version for the same target.
 export async function PUT(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
@@ -337,7 +337,7 @@ export async function PUT(request: NextRequest) {
       .from("study_resources")
       .update({ status })
       .eq("id", id)
-      .select()
+      .select("id, university_id, program_id, semester_id, academic_year, title, description, category, status, file_path, storage_path, created_at")
       .single();
 
     if (updateError) {
@@ -354,7 +354,7 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/timetables — { id } — removes the row AND the stored PDF.
 // Admins of that university may delete (super_admin: any).
 export async function DELETE(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 

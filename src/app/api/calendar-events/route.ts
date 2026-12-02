@@ -26,7 +26,7 @@ import { canAccessUniversity, getAdminScope, isUuid } from "@/lib/roles";
 const CALENDAR_STATUSES = ["draft", "published", "cancelled"] as const;
 const EVENT_TYPES = ["academic", "exam", "holiday", "event", "deadline", "other"] as const;
 
-async function requireAdmin(request: Request) {
+async function requireAdmin() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -78,7 +78,7 @@ function resolveCreateUniversity(
 
 // GET /api/calendar-events?university_id=&status=&event_type=
 export async function GET(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
@@ -103,9 +103,9 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from("calendar_events")
-      .select("*")
+      .select("id, university_id, title, event_type, status, start_date, end_date, location, all_day, created_at")
       .order("start_date", { ascending: false })
-      .limit(200);
+      .limit(50);
 
     if (universityId) {
       query = query.eq("university_id", universityId);
@@ -132,7 +132,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/calendar-events — create (status defaults to "draft")
 export async function POST(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, user, scope } = authz;
 
@@ -200,7 +200,7 @@ export async function POST(request: NextRequest) {
         status: (status as string) || "draft",
         created_by: user.id,
       })
-      .select()
+      .select("id, university_id, title, event_type, status, start_date, end_date, location, all_day, created_at")
       .single();
 
     if (insertError) {
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
 // PUT /api/calendar-events — full edit + status transitions
 // (draft → publish / cancel; cancelled → republish; no "archive" — schema)
 export async function PUT(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
@@ -292,7 +292,7 @@ export async function PUT(request: NextRequest) {
       .from("calendar_events")
       .update(updates)
       .eq("id", id)
-      .select()
+      .select("id, university_id, title, event_type, status, start_date, end_date, location, all_day, created_at")
       .single();
 
     if (updateError) {
@@ -308,7 +308,7 @@ export async function PUT(request: NextRequest) {
 
 // DELETE /api/calendar-events — super_admin only (0009 RLS)
 export async function DELETE(request: NextRequest) {
-  const authz = await requireAdmin(request);
+  const authz = await requireAdmin();
   if (!authz.ok) return authz.res;
   const { supabase, scope } = authz;
 
