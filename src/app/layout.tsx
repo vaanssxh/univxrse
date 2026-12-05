@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, JetBrains_Mono, Press_Start_2P, VT323 } from "next/font/google";
+import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono, Press_Start_2P, VT323 } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import "./globals.css";
@@ -30,6 +30,12 @@ const vt323 = VT323({
   variable: "--font-pixel-fallback",
   display: "swap",
   weight: ["400"],
+});
+
+const bricolageGrotesque = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
 });
 
 // metadataBase for resolving social open graph / twitter images
@@ -74,7 +80,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#211817",
+  themeColor: "#F5EBDD",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -86,7 +92,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable} ${pressStart2P.variable} ${vt323.variable} h-full antialiased`}>
+    <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable} ${pressStart2P.variable} ${vt323.variable} ${bricolageGrotesque.variable} h-full antialiased`}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

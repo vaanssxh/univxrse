@@ -5,7 +5,6 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { siteConfig } from "@/config/site";
-import { cn } from "@/lib/utils";
 
 const moduleIcons: Record<string, React.ReactNode> = {
   home: (
@@ -61,13 +60,6 @@ const moduleIcons: Record<string, React.ReactNode> = {
   ),
 };
 
-const statusStyles = {
-  planned: "bg-[--color-muted-text]/15 text-[--color-muted-text] border-[--color-muted-text]/30",
-  "in-development": "bg-[--color-info]/15 text-[--color-info] border-[--color-info]/30",
-  beta: "bg-[--color-warning]/15 text-[--color-warning] border-[--color-warning]/30",
-  live: "bg-[--color-success]/15 text-[--color-success] border-[--color-success]/30",
-};
-
 const statusLabels = {
   planned: "Planned",
   "in-development": "In Development",
@@ -84,48 +76,63 @@ const statusBadgeVariants = {
 
 export function ModuleCards() {
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[--color-card-background]/30" aria-labelledby="modules-title">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[--color-pink]" aria-labelledby="modules-title">
       <div className="mx-auto max-w-7xl">
-        <div className="text-center mb-12">
-          <Badge variant="muted" size="lg" className="mb-4">
-            Ecosystem
-          </Badge>
-          <h2 id="modules-title" className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl leading-tight mb-4">
-            The <span className="text-[--color-primary-accent]">Univxrse</span> Modules
-          </h2>
-          <p className="text-[--color-muted-text] text-lg max-w-2xl mx-auto leading-relaxed">
-            Eleven modules covering a student&apos;s full academic life.
-            Built for JG University first, designed for every campus.
-          </p>
+        <div className="grid lg:grid-cols-12 gap-8 items-end mb-12 lg:mb-16">
+          <div className="lg:col-span-7">
+            <Badge variant="muted" size="lg" className="mb-4">
+              Ecosystem
+            </Badge>
+            <h2 id="modules-title" className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl leading-tight mb-4">
+              The <span className="text-[--color-primary-accent]">Univxrse</span> Modules
+            </h2>
+            <p className="text-[--color-muted-text] text-base sm:text-lg max-w-xl leading-relaxed">
+              Eleven modules covering a student&apos;s full academic life.
+              Built for JG University first, designed for every campus.
+            </p>
+          </div>
+          <div className="lg:col-span-4 lg:col-start-9 hidden lg:block">
+            <dl className="font-mono text-xs border-t border-[--color-ink]">
+              <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-[--color-border]">
+                <dt className="text-[--color-muted-text]">Modules</dt>
+                <dd className="text-[--color-ink]">{siteConfig.modules.length}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-[--color-border]">
+                <dt className="text-[--color-muted-text]">Status</dt>
+                <dd className="text-[--color-ink]">All planned</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-[--color-muted-text]">Phase</dt>
+                <dd className="text-[--color-ink]">1 — Foundation</dd>
+              </div>
+            </dl>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {siteConfig.modules.map((module) => (
+          {siteConfig.modules.map((module, index) => (
             <article
               key={module.id}
-              className="group relative"
+              className={`group relative ${index % 2 === 1 ? "xl:mt-8" : ""}`}
             >
-              <Card variant="pixel" padding="md" hoverable className="h-full flex flex-col">
+              <Card variant="pixel" padding="md" hoverable className="card-lift h-full flex flex-col">
                 <CardHeader>
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div
-                      className="w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0 border"
-                      style={{ backgroundColor: `${module.color}20`, borderColor: module.color }}
+                      className="tile-tactile w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: `${module.color}20`, borderColor: module.color, color: module.color }}
                     >
                       {moduleIcons[module.icon]}
                     </div>
                     <Badge
                       variant={statusBadgeVariants[module.status]}
                       size="sm"
-                      className={cn(
-                        "whitespace-nowrap",
-                        statusStyles[module.status]
-                      )}
+                      className="whitespace-nowrap"
                     >
                       {statusLabels[module.status]}
                     </Badge>
                   </div>
-                  <CardTitle className="text-base sm:text-lg">{module.name}</CardTitle>
+                  <CardTitle className="font-display text-lg sm:text-xl font-semibold tracking-tight">{module.name}</CardTitle>
                   <CardDescription className="text-base">{module.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1" />
@@ -136,8 +143,11 @@ export function ModuleCards() {
 
         <div className="mt-12 text-center">
           <p className="text-[--color-muted-text] text-sm mb-4">
-            All modules are in <span className="font-medium text-[--color-primary-accent]">planned</span> stage.
-            This preview demonstrates the intended module structure and visual design.
+            All modules are in
+            <span className="mx-1 inline-block rounded-[4px] border-2 border-[--color-ink] bg-[--color-yellow] px-2 py-0.5 font-mono text-xs font-semibold text-[--color-ink] shadow-[2px_2px_0_0_var(--color-ink)]">
+              planned
+            </span>
+            stage. This preview demonstrates the intended module structure and visual design.
           </p>
           <Link href="/modules">
             <Button variant="secondary" size="md">

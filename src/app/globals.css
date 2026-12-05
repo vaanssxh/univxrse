@@ -1,30 +1,56 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #211817;
-  --color-card-background: #382522;
-  --color-primary-accent: #B9473D;
-  --color-secondary-accent: #D96D5E;
-  --color-warm-beige: #E8D6B8;
-  --color-primary-text: #F5EBDD;
-  --color-muted-text: #C5B49E;
-  --color-border: #5a423c;
-  --color-border-hover: #7a524a;
-  --color-focus-ring: #D96D5E;
-  --color-success: #6b9b6b;
-  --color-warning: #d4a55e;
-  --color-error: #c95a5a;
-  --color-info: #5a8bbd;
+  /*
+   * Project Turntable — light "cream + ink" palette.
+   * Token NAMES are stable across the app (648 usages); only values flipped.
+   * Surface: cream/white/pink. Ink outlines + hard-offset shadows.
+   * Accents: coral, blue, yellow.
+   */
+  --color-background: #F5EBDD;
+  --color-card-background: #FFFDFA;
+  --color-primary-accent: #F45A4D;
+  --color-secondary-accent: #D9453A;
+  --color-warm-beige: #21191D; /* now maps to ink — text/wordmark tone */
+  --color-primary-text: #21191D;
+  --color-muted-text: #6E5D63;
+  --color-border: #21191D; /* hard ink outline */
+  --color-border-hover: #3A2C33;
+  --color-focus-ring: #F45A4D;
+  --color-success: #2E8B6B;
+  --color-warning: #B7791F;
+  --color-error: #D9453A;
+  --color-info: #0788E8;
+
+  /* Turntable additions */
+  --color-ink: #21191D;
+  --color-ink-soft: #3A2C33;
+  --color-cream: #F5EBDD;
+  --color-pink: #FBE4E2;
+  --color-white: #FFFDFA;
+  --color-coral: #F45A4D;
+  --color-coral-deep: #D9453A;
+  --color-blue: #0788E8;
+  --color-yellow: #FFD02F;
+  --color-border-soft: #E4CDBD;
 
   --font-pixel: "Press Start 2P", "VT323", "Courier New", monospace;
+  --font-pixel-fallback: "VT323", "Press Start 2P", monospace;
+  --font-display: "Bricolage Grotesque", "DM Sans", "Inter", system-ui, sans-serif;
   --font-sans: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", monospace;
 
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-  --shadow-base: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3);
-  --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3);
-  --shadow-pixel: 4px 4px 0 0 rgb(0 0 0 / 0.5);
+  /*
+   * Shadow values are referenced by generated utilities as var(--shadow-*).
+   * Under `@theme inline` the literal values are copied into utilities, so
+   * these variables must exist on :root (defined below).
+   */
+  --shadow-sm: 0 1px 2px 0 rgba(33, 25, 29, 0.12);
+  --shadow-base: 0 4px 6px -1px rgba(33, 25, 29, 0.1), 0 2px 4px -2px rgba(33, 25, 29, 0.08);
+  --shadow-md: 0 10px 15px -3px rgba(33, 25, 29, 0.1), 0 4px 6px -4px rgba(33, 25, 29, 0.08);
+  --shadow-lg: 0 20px 25px -5px rgba(33, 25, 29, 0.12), 0 8px 10px -6px rgba(33, 25, 29, 0.08);
+  --shadow-pixel: var(--shadow-pixel);
+  --shadow-pixel-hover: var(--shadow-pixel-hover);
 
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
   --transition-base: 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -35,17 +61,28 @@
   --radius-base: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --radius-xl: 14px;
   --radius-full: 9999px;
 }
 
 @layer base {
   :root {
-    --background: #211817;
-    --foreground: #F5EBDD;
+    --background: #F5EBDD;
+    --foreground: #21191D;
+
+    /* Hard ink offset shadows (Turntable signature) */
+    --shadow-pixel: 4px 4px 0 0 #21191D;
+    --shadow-pixel-hover: 4px 6px 0 0 #21191D;
+
+    /* Tactile button physics — correction #1 */
+    --btn-shadow-default: 0 5px 0 0 #21191D;
+    --btn-shadow-hover: 0 7px 0 0 #21191D;
+    --btn-shadow-active: 0 0 0 0 #21191D;
+    --btn-press: 5px;
   }
 
   * {
-    border-color: #5a423c;
+    border-color: #21191D;
   }
 
   html {
@@ -63,13 +100,13 @@
   }
 
   ::selection {
-    background: #B9473D;
+    background: #F45A4D;
     color: #F5EBDD;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 3px solid #F45A4D;
+    outline-offset: 3px;
   }
 
   ::-webkit-scrollbar {
@@ -78,22 +115,26 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #211817;
+    background: #F5EBDD;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #5a423c;
+    background: #E4CDBD;
     border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #7a524a;
+    background: #C5AE98;
   }
 }
 
 @layer utilities {
   .font-pixel {
     font-family: var(--font-pixel);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
   }
 
   .font-sans {
@@ -108,8 +149,49 @@
     text-wrap: balance;
   }
 
+  /* Organic topographic contour wash — ink lines at low opacity */
+  .bg-contour {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cg fill='none' stroke='%2321191D' stroke-opacity='0.05' stroke-width='2'%3E%3Cpath d='M60 210c0-75 54-126 126-126s126 54 126 126-54 126-126 126S60 285 60 210z'/%3E%3Cpath d='M95 210c0-55 40-90 95-90s95 39 95 90-40 90-95 90-95-35-95-90z'/%3E%3Cpath d='M132 210c0-38 25-63 58-63s58 28 58 63-25 63-58 63-58-25-58-63z'/%3E%3Cpath d='M338 78c14 0 22 10 22 24s-8 24-22 24-22-10-22-24 8-24 22-24z'/%3E%3Cpath d='M70 348c12 0 18 8 18 18s-6 18-18 18-18-8-18-18 6-18 18-18z'/%3E%3Cpath d='M352 336c18 0 30 12 30 28s-12 28-30 28-30-12-30-28 12-28 30-28z'/%3E%3Cpath d='M40 44c10 0 16 6 16 16s-6 16-16 16-16-6-16-16 6-16 16-16z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 420px 420px;
+    background-repeat: repeat;
+  }
+
+  /* Signature tactile button — default: 5px hard ink shadow */
+  .btn-tactile {
+    position: relative;
+    box-shadow: var(--btn-shadow-default);
+    transition:
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-tactile:hover,
+  .btn-tactile:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: var(--btn-shadow-hover);
+  }
+
+  .btn-tactile:active {
+    transform: translateY(var(--btn-press));
+    box-shadow: var(--btn-shadow-active);
+  }
+
+  .btn-tactile:focus-visible {
+    outline: 3px solid var(--color-coral);
+    outline-offset: 3px;
+  }
+
+  .btn-tactile:disabled {
+    transform: none;
+    box-shadow: var(--btn-shadow-default);
+    cursor: not-allowed;
+  }
+
   .pixel-border {
-    border: 2px solid #5a423c;
+    border: 2px solid #21191D;
     box-shadow: var(--shadow-pixel);
   }
 
@@ -117,54 +199,79 @@
     background: var(--color-card-background);
     border: 2px solid var(--color-border);
     border-radius: var(--radius-base);
-    box-shadow: var(--shadow-base);
-    transition: border-color var(--transition-base);
+    box-shadow: var(--shadow-pixel);
+    transition: transform var(--transition-base), box-shadow var(--transition-base);
   }
 
   .card-base:hover {
-    border-color: var(--color-border-hover);
+    transform: translateY(-4px);
+    box-shadow: 4px 6px 0 0 #21191D;
+  }
+
+  /* Tactile card lift — pairs with the pixel shadow utilities on Card so a
+     hover deepens the hard-offset shadow while the panel physically rises */
+  .card-lift {
+    transition:
+      transform var(--transition-base),
+      box-shadow var(--transition-base),
+      border-color var(--transition-base),
+      background-color var(--transition-base);
+  }
+
+  .card-lift:hover {
+    transform: translateY(-4px);
+  }
+
+  .card-lift:active {
+    transform: translateY(-1px);
+  }
+
+  /* Colored icon tile — signature hard ink offset shadow; lifts with its
+     parent card on hover. Border width/color and tint are set per-instance. */
+  .tile-tactile {
+    border-width: 2px;
+    box-shadow: 3px 3px 0 0 var(--color-ink);
+    transition:
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .group:hover .tile-tactile,
+  .tile-tactile:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 0 var(--color-ink);
   }
 
   .btn-primary {
     background: var(--color-primary-accent);
-    color: var(--color-primary-text);
-    border: 2px solid var(--color-primary-accent);
+    color: var(--color-cream);
+    border: 2px solid var(--color-ink);
     border-radius: var(--radius-base);
     font-family: var(--font-sans);
     font-weight: 500;
     padding: 0.625rem 1.25rem;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast);
-    box-shadow: var(--shadow-pixel);
-  }
-
-  .btn-primary:hover {
-    background: var(--color-secondary-accent);
-    border-color: var(--color-secondary-accent);
-  }
-
-  .btn-primary:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    cursor: pointer;
   }
 
   .btn-secondary {
-    background: transparent;
+    background: var(--color-card-background);
     color: var(--color-primary-text);
     border: 2px solid var(--color-border);
     border-radius: var(--radius-base);
     font-family: var(--font-sans);
     font-weight: 500;
     padding: 0.625rem 1.25rem;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
   }
 
   .btn-secondary:hover {
-    background: var(--color-card-background);
-    border-color: var(--color-border-hover);
+    background: var(--color-cream);
+    color: var(--color-ink);
   }
 
   .input-base {
-    background: var(--background);
+    background: var(--color-white);
     color: var(--color-primary-text);
     border: 2px solid var(--color-border);
     border-radius: var(--radius-base);
@@ -185,20 +292,37 @@
   }
 
   .link-base {
-    color: var(--color-secondary-accent);
+    color: var(--color-primary-accent);
     text-decoration: none;
     transition: color var(--transition-fast);
   }
 
   .link-base:hover {
-    color: var(--color-warm-beige);
+    color: var(--color-coral-deep);
     text-decoration: underline;
   }
 
   .heading-pixel {
     font-family: var(--font-pixel);
-    color: var(--color-warm-beige);
+    color: var(--color-ink);
     line-height: 1.1;
+  }
+
+  .animate-fade-in {
+    animation: fade-in var(--transition-slow) forwards;
+  }
+
+  /* Loading placeholders that read as skeletons, not content */
+  .skeleton-block {
+    background: repeating-linear-gradient(
+      45deg,
+      #FBE4E2,
+      #FBE4E2 8px,
+      #F3DCD8 8px,
+      #F3DCD8 16px
+    );
+    border: 2px solid var(--color-border-soft);
+    border-radius: var(--radius-base);
   }
 }
 
@@ -211,6 +335,36 @@
   }
 }
 
-.animate-fade-in {
-  animation: fade-in var(--transition-slow) forwards;
+/* Honor reduced-motion preferences: no transforms, no animation, instant states */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn-tactile,
+  .btn-tactile:hover,
+  .btn-tactile:active {
+    transform: none;
+  }
+
+  .card-base:hover {
+    transform: none;
+  }
+
+  .card-lift,
+  .card-lift:hover,
+  .card-lift:active {
+    transform: none;
+  }
+
+  .tile-tactile,
+  .group:hover .tile-tactile,
+  .tile-tactile:hover {
+    transform: none;
+  }
 }

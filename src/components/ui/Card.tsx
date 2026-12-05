@@ -21,7 +21,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
     },
     ref
   ) => {
-    const baseStyles = "rounded-[4px] transition-[border-color,background-color] duration-200";
+    const baseStyles = "rounded-[4px] transition-[border-color,background-color,box-shadow] duration-200";
 
     const variantStyles = {
       default:
@@ -31,7 +31,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
       outlined:
         "bg-transparent border border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
       pixel:
-        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-pixel] hover:border-[--color-border-hover]",
+        "bg-[--color-card-background] border-2 border-[--color-border] shadow-[--shadow-pixel] hover:border-[--color-border-hover] hover:shadow-[--shadow-pixel-hover]",
     };
 
     const paddingStyles = {

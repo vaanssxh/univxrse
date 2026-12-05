@@ -22,7 +22,7 @@ export const siteConfig = {
       icon: "home",
       href: "/unihome",
       status: "planned",
-      color: "#B9473D",
+      color: "#F45A4D",
     },
     {
       id: "univault",
@@ -31,7 +31,7 @@ export const siteConfig = {
       icon: "vault",
       href: "/univault",
       status: "planned",
-      color: "#D96D5E",
+      color: "#D9453A",
     },
     {
       id: "unicalendar",
@@ -40,7 +40,7 @@ export const siteConfig = {
       icon: "calendar",
       href: "/unicalendar",
       status: "planned",
-      color: "#E8D6B8",
+      color: "#B7791F",
     },
     {
       id: "unitimetable",
@@ -49,7 +49,7 @@ export const siteConfig = {
       icon: "timetable",
       href: "/unitimetable",
       status: "planned",
-      color: "#6b9b6b",
+      color: "#2E8B6B",
     },
     {
       id: "unicommunity",
@@ -58,7 +58,7 @@ export const siteConfig = {
       icon: "community",
       href: "/unicommunity",
       status: "planned",
-      color: "#5a8bbd",
+      color: "#0788E8",
     },
     {
       id: "unicontribute",
@@ -67,7 +67,7 @@ export const siteConfig = {
       icon: "contribute",
       href: "/unicontribute",
       status: "planned",
-      color: "#d4a55e",
+      color: "#B7791F",
     },
     {
       id: "unicredits",
@@ -76,7 +76,7 @@ export const siteConfig = {
       icon: "credits",
       href: "/unicredits",
       status: "planned",
-      color: "#c95a5a",
+      color: "#D9453A",
     },
     {
       id: "uniopportunities",
@@ -85,7 +85,7 @@ export const siteConfig = {
       icon: "opportunities",
       href: "/uniopportunities",
       status: "planned",
-      color: "#B9473D",
+      color: "#0788E8",
     },
     {
       id: "unimentor",
@@ -94,7 +94,7 @@ export const siteConfig = {
       icon: "mentor",
       href: "/unimentor",
       status: "planned",
-      color: "#D96D5E",
+      color: "#F45A4D",
     },
     {
       id: "unistudy-resources",
@@ -103,7 +103,7 @@ export const siteConfig = {
       icon: "book",
       href: "/unistudy-resources",
       status: "planned",
-      color: "#4a90d9",
+      color: "#0788E8",
     },
     {
       id: "uniadmin",
@@ -112,7 +112,7 @@ export const siteConfig = {
       icon: "admin",
       href: "/uniadmin",
       status: "planned",
-      color: "#E8D6B8",
+      color: "#2E8B6B",
     },
   ],
   navItems: [

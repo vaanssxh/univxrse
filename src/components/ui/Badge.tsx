@@ -37,7 +37,7 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
       accent:
         "bg-[--color-primary-accent]/15 text-[--color-primary-accent] border-[--color-primary-accent]/30",
       muted:
-        "bg-[--color-border] text-[--color-muted-text] border-transparent",
+        "bg-[--color-background] text-[--color-muted-text] border-[--color-border-soft]",
     };
 
     const sizeStyles = {

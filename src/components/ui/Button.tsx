@@ -29,17 +29,17 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-sans font-medium transition-[background-color,border-color,color] duration-150 rounded-[4px] border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-sans font-medium rounded-[4px] border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] disabled:opacity-50 disabled:cursor-not-allowed";
 
     const variantStyles = {
       primary:
-        "bg-[--color-primary-accent] text-[--color-primary-text] border-[--color-primary-accent] shadow-[--shadow-pixel] hover:bg-[--color-secondary-accent] hover:border-[--color-secondary-accent]",
+        "btn-tactile bg-[--color-primary-accent] text-[--color-cream] border-[--color-ink] hover:bg-[--color-secondary-accent] hover:border-[--color-ink-soft]",
       secondary:
-        "bg-transparent text-[--color-primary-text] border-[--color-border] hover:bg-[--color-card-background] hover:border-[--color-border-hover]",
+        "bg-transparent text-[--color-primary-text] border-[--color-border] transition-[background-color,border-color,color] duration-150 hover:bg-[--color-card-background] hover:border-[--color-border-hover]",
       ghost:
-        "bg-transparent text-[--color-primary-text] border-transparent hover:bg-[--color-card-background] hover:text-[--color-warm-beige]",
+        "bg-transparent text-[--color-primary-text] border-transparent transition-[background-color,border-color,color] duration-150 hover:bg-[--color-card-background] hover:text-[--color-warm-beige]",
       outline:
-        "bg-transparent text-[--color-primary-text] border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
+        "bg-transparent text-[--color-primary-text] border-[--color-border] transition-[background-color,border-color,color] duration-150 hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
     };
 
     const sizeStyles = {

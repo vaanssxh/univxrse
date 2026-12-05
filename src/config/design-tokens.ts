@@ -1,33 +1,47 @@
 export const colors = {
-  // Main palette - exact Phase 1.5 tokens
-  background: '#211817',
-  cardBackground: '#382522',
-  primaryAccent: '#B9473D',
-  secondaryAccent: '#D96D5E',
-  warmBeige: '#E8D6B8',
-  primaryText: '#F5EBDD',
-  mutedText: '#C5B49E',
+  // Main palette — Project Turntable (light "cream + ink"). Mirrors globals.css.
+  background: '#F5EBDD',
+  cardBackground: '#FFFDFA',
+  primaryAccent: '#F45A4D',
+  secondaryAccent: '#D9453A',
+  warmBeige: '#21191D', // now maps to ink — text/wordmark tone
+  primaryText: '#21191D',
+  mutedText: '#6E5D63',
+
+  // Turntable accents
+  ink: '#21191D',
+  inkSoft: '#3A2C33',
+  cream: '#F5EBDD',
+  pink: '#FBE4E2',
+  white: '#FFFDFA',
+  coral: '#F45A4D',
+  coralDeep: '#D9453A',
+  blue: '#0788E8',
+  yellow: '#FFD02F',
 
   // Derived border colors
-  borderLight: '#5a423c',
-  borderMedium: '#4a3632',
-  borderDark: '#2d1f1c',
+  borderLight: '#E4CDBD',
+  borderMedium: '#3A2C33',
+  borderDark: '#21191D',
 
   // Semantic aliases
-  border: '#5a423c',
-  borderHover: '#7a524a',
-  focusRing: '#D96D5E',
+  border: '#21191D',
+  borderHover: '#3A2C33',
+  borderSoft: '#E4CDBD',
+  focusRing: '#F45A4D',
 
   // Status colors
-  success: '#6b9b6b',
-  warning: '#d4a55e',
-  error: '#c95a5a',
-  info: '#5a8bbd',
+  success: '#2E8B6B',
+  warning: '#B7791F',
+  error: '#D9453A',
+  info: '#0788E8',
 } as const;
 
 export const typography = {
   fontFamilies: {
     pixel: '"Press Start 2P", "VT323", "Courier New", monospace',
+    pixelFallback: '"VT323", "Press Start 2P", monospace',
+    display: '"Bricolage Grotesque", "DM Sans", "Inter", system-ui, sans-serif',
     sans: '"DM Sans", "Inter", system-ui, -apple-system, sans-serif',
     mono: '"JetBrains Mono", "Fira Code", "SF Mono", monospace',
   },
@@ -77,15 +91,22 @@ export const borderRadius = {
   base: '4px',
   md: '6px',
   lg: '8px',
+  xl: '14px',
   full: '9999px',
 } as const;
 
 export const shadows = {
-  sm: '0 1px 2px 0 rgb(0 0 0 / 0.3)',
-  base: '0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3)',
-  md: '0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3)',
-  lg: '0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3)',
-  pixel: '4px 4px 0 0 rgb(0 0 0 / 0.5)',
+  sm: '0 1px 2px 0 rgba(33, 25, 29, 0.12)',
+  base: '0 4px 6px -1px rgba(33, 25, 29, 0.1), 0 2px 4px -2px rgba(33, 25, 29, 0.08)',
+  md: '0 10px 15px -3px rgba(33, 25, 29, 0.1), 0 4px 6px -4px rgba(33, 25, 29, 0.08)',
+  lg: '0 20px 25px -5px rgba(33, 25, 29, 0.12), 0 8px 10px -6px rgba(33, 25, 29, 0.08)',
+  // Hard ink offset shadows (Turntable signature)
+  pixel: '4px 4px 0 0 #21191D',
+  pixelHover: '4px 6px 0 0 #21191D',
+  // Tactile button physics — correction #1
+  tactileDefault: '0 5px 0 0 #21191D',
+  tactileHover: '0 7px 0 0 #21191D',
+  tactileActive: '0 0 0 0 #21191D',
 } as const;
 
 export const transitions = {
