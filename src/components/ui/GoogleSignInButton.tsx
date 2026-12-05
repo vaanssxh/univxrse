@@ -4,6 +4,44 @@ import { useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 
+// Environment-specific OAuth origins (must match Supabase Auth → Redirect URLs).
+const LOCAL_ORIGIN = "http://localhost:3000";
+const PRODUCTION_ORIGIN = "https://univxrse.vercel.app";
+
+/**
+ * Resolve the absolute origin to send to the Supabase OAuth callback.
+ *
+ * - Production host → production origin.
+ * - localhost / 127.0.0.1 → local origin (never production).
+ * - Other origins are only honored when explicitly configured via
+ *   NEXT_PUBLIC_DEV_ORIGINS (comma-separated), which mirrors
+ *   `allowedDevOrigins` in next.config.ts. Unverified origins fall back
+ *   to the local origin — a misconfiguration must never redirect
+ *   sign-ins to the production domain.
+ */
+function resolveOAuthBaseOrigin(): string {
+  if (typeof window === "undefined") return PRODUCTION_ORIGIN;
+
+  const host = window.location.hostname;
+  if (host === "univxrse.vercel.app") {
+    return PRODUCTION_ORIGIN;
+  }
+  if (host === "localhost" || host === "127.0.0.1") {
+    return LOCAL_ORIGIN;
+  }
+
+  const configured = (process.env.NEXT_PUBLIC_DEV_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const currentOrigin = window.location.origin;
+  if (configured.length > 0 && configured.includes(currentOrigin)) {
+    return currentOrigin;
+  }
+  // LAN/unconfigured origins: fall back to local, never production.
+  return LOCAL_ORIGIN;
+}
+
 const googleIcon = (
   <svg
     className="w-5 h-5"
@@ -50,7 +88,7 @@ export function GoogleSignInButton({
     setLoading(true);
 
     const supabase = createClient();
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = resolveOAuthBaseOrigin();
     // Always construct an absolute redirect URL
     const redirectUrl = redirectTo
       ? `${origin}${redirectTo}`

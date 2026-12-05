@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
@@ -88,10 +88,8 @@ type CalendarEvent = {
 };
 
 type UserWithRole = {
+  id: string;
   email?: string;
-  role?: string;
-  university_id?: string;
-  id?: string;
 };
 
 // Mirrors RESOURCE_CATEGORIES in src/app/api/study-resources/upload/route.ts
@@ -124,11 +122,16 @@ const EVENT_TYPES = ["academic", "exam", "holiday", "event", "deadline", "other"
 
 export default function UniAdminPage() {
   const [user, setUser] = useState<UserWithRole | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [roleUniversityId, setRoleUniversityId] = useState<string | null>(null);
+  const [roleUserId, setRoleUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [resources, setResources] = useState<StudyResource[] | null>(null);
   const [resourcesLoading, setResourcesLoading] = useState(false);
   const [resourcesError, setResourcesError] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
+  const roleFetchGuard = useRef<string | null>(null);
+  const userRef = useRef<UserWithRole | null>(null);
   const router = useRouter();
 
   // Upload modal state
@@ -172,43 +175,68 @@ export default function UniAdminPage() {
 
   const dismissToast = useCallback(() => setToast(null), []);
 
-  // Session validation + role fetch
+  // Session validation (identity only — role is resolved separately below)
   useEffect(() => {
     const validateSession = async () => {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) {
         setUser(null);
+        setRole(null);
+        setRoleUniversityId(null);
+        setRoleUserId(null);
         setLoading(false);
         return;
       }
-      setUser({ id: user.id, email: user.email });
+      userRef.current = { id: user.id, email: user.email };
+      setUser(userRef.current);
       setLoading(false);
     };
     validateSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ? { id: session.user.id, email: session.user.email } : null);
+      (event, session) => {
+        // No-op for same-identity token refreshes; only new identities or
+        // sign-out change state, so the role-fetch effect cannot re-fire.
+        if (event === "SIGNED_OUT") {
+          userRef.current = null;
+          setUser(null);
+          setRole(null);
+          setRoleUniversityId(null);
+          setRoleUserId(null);
+        } else if (session?.user && userRef.current?.id !== session.user.id) {
+          userRef.current = { id: session.user.id, email: session.user.email };
+          setUser(userRef.current);
+          setRole(null);
+          setRoleUniversityId(null);
+          setRoleUserId(null);
+          // New identity: allow the role query to run exactly once for it
+          roleFetchGuard.current = null;
+        }
       }
     );
 
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  // Fetch user role from user_roles
+  // Fetch user role from user_roles — keyed on the stable user.id, once
+  // per identity (guard set before the await and never cleared on error,
+  // so a failed fetch does not re-trigger; StrictMode-safe).
   useEffect(() => {
-    if (!user || loading) return;
+    if (!user || loading || roleUserId === user.id) return;
+    if (roleFetchGuard.current === user.id) return;
+    roleFetchGuard.current = user.id;
 
-    ;(async () => {
-      const userId = user.id ?? "";
+    (async () => {
       const { data: roles, error } = await supabase
         .from("user_roles")
         .select("role, university_id")
-        .eq("user_id", userId)
+        .eq("user_id", user.id)
         .limit(50);
 
       if (error) {
-        console.error("Failed to fetch user roles:", error);
+        console.error(
+          `Failed to fetch user roles: ${error.message} (Code: ${error.code})`
+        );
         return;
       }
 
@@ -218,9 +246,11 @@ export default function UniAdminPage() {
       const superRow = rows.find((r) => r.role === "super_admin");
       const uniAdminRow = rows.find((r) => r.role === "university_admin");
       const chosen = superRow ?? uniAdminRow ?? rows[0];
-      setUser({ ...user, role: chosen?.role, university_id: chosen?.university_id ?? undefined });
+      setRole(chosen?.role ?? null);
+      setRoleUniversityId(chosen?.university_id ?? null);
+      setRoleUserId(user.id);
     })();
-  }, [user, loading, supabase]);
+  }, [user, loading, supabase, roleUserId]);
 
   // Redirect unauthenticated users
   useEffect(() => {
@@ -229,13 +259,13 @@ export default function UniAdminPage() {
     }
   }, [user, loading, router]);
 
-  const isAdmin = user?.role === "super_admin" || user?.role === "university_admin";
-  const isSuperAdmin = user?.role === "super_admin";
-  const isUniversityAdmin = user?.role === "university_admin";
-  const universityId = user?.university_id;
+  const isAdmin = role === "super_admin" || role === "university_admin";
+  const isSuperAdmin = role === "super_admin";
+  const isUniversityAdmin = role === "university_admin";
+  const universityId = roleUniversityId;
 
   // Load study resources (university admins scoped to their university; super admins see all)
-  const refreshResources = useCallback(async () => {
+  const refreshResources = useCallback(async (signal?: AbortSignal) => {
     setResourcesLoading(true);
     setResourcesError(null);
     try {
@@ -248,11 +278,20 @@ export default function UniAdminPage() {
         query = query.eq("university_id", universityId);
       }
 
+      if (signal) {
+        query = query.abortSignal(signal);
+      }
+
       const { data, error } = await query;
       if (error) throw error;
       setResources(data || []);
-    } catch (err) {
-      console.error("Failed to fetch study resources:", err);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      console.error(
+        `Failed to fetch study resources: ${
+          err instanceof Error ? err.message : String(err)
+        } (Code: ${"code" in (err as object) ? String((err as { code: string }).code) : "N/A"})`
+      );
       setResourcesError(err instanceof Error ? err.message : "Failed to load study resources");
     } finally {
       setResourcesLoading(false);
@@ -260,14 +299,16 @@ export default function UniAdminPage() {
   }, [supabase, isUniversityAdmin, universityId]);
 
   useEffect(() => {
-    if (!user || loading) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-time data fetch keyed to auth/user; setState is the fetch's own loading/error state, not a synchronous mirror of a prop.
-    void refreshResources();
-  }, [user, loading, refreshResources]);
+    if (!user || loading || roleUserId !== user.id) return;
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-time resource fetch keyed to the resolved role scope; the fetcher manages its own loading/error state, not a synchronous mirror of a prop.
+    void refreshResources(controller.signal);
+    return () => controller.abort();
+  }, [user, loading, roleUserId, refreshResources]);
 
   // Admin panels load independently: each GET endpoint returns an envelope
   // ({ announcements | timetables | events, count }); check response.ok first.
-  const fetchAnnouncements = useCallback(async () => {
+  const fetchAnnouncements = useCallback(async (signal?: AbortSignal) => {
     setAnnouncementsLoading(true);
     setAnnouncementsError(null);
     try {
@@ -275,12 +316,13 @@ export default function UniAdminPage() {
       if (isUniversityAdmin && universityId) {
         query += `?university_id=${universityId}`;
       }
-      const response = await fetch(query, { method: "GET" });
+      const response = await fetch(query, { method: "GET", signal });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error || `Announcements request failed (${response.status})`);
       setAnnouncements(Array.isArray(data?.announcements) ? data.announcements : []);
-    } catch (err) {
-      console.error("Failed to fetch announcements:", err);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      console.error(`Failed to fetch announcements: ${err instanceof Error ? err.message : String(err)}`);
       setAnnouncements([]);
       setAnnouncementsError(err instanceof Error ? err.message : "Failed to load announcements");
     } finally {
@@ -288,7 +330,7 @@ export default function UniAdminPage() {
     }
   }, [isUniversityAdmin, universityId]);
 
-  const fetchTimetables = useCallback(async () => {
+  const fetchTimetables = useCallback(async (signal?: AbortSignal) => {
     setTimetablesLoading(true);
     setTimetablesError(null);
     try {
@@ -296,12 +338,13 @@ export default function UniAdminPage() {
       if (isUniversityAdmin && universityId) {
         query += `?university_id=${universityId}`;
       }
-      const response = await fetch(query, { method: "GET" });
+      const response = await fetch(query, { method: "GET", signal });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error || `Timetables request failed (${response.status})`);
       setTimetables(Array.isArray(data?.timetables) ? data.timetables : []);
-    } catch (err) {
-      console.error("Failed to fetch timetables:", err);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      console.error(`Failed to fetch timetables: ${err instanceof Error ? err.message : String(err)}`);
       setTimetables([]);
       setTimetablesError(err instanceof Error ? err.message : "Failed to load timetables");
     } finally {
@@ -309,7 +352,7 @@ export default function UniAdminPage() {
     }
   }, [isUniversityAdmin, universityId]);
 
-  const fetchCalendarEvents = useCallback(async () => {
+  const fetchCalendarEvents = useCallback(async (signal?: AbortSignal) => {
     setCalendarEventsLoading(true);
     setCalendarEventsError(null);
     try {
@@ -317,12 +360,13 @@ export default function UniAdminPage() {
       if (isUniversityAdmin && universityId) {
         query += `?university_id=${universityId}`;
       }
-      const response = await fetch(query, { method: "GET" });
+      const response = await fetch(query, { method: "GET", signal });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error || `Calendar events request failed (${response.status})`);
       setCalendarEvents(Array.isArray(data?.events) ? data.events : []);
-    } catch (err) {
-      console.error("Failed to fetch calendar events:", err);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      console.error(`Failed to fetch calendar events: ${err instanceof Error ? err.message : String(err)}`);
       setCalendarEvents([]);
       setCalendarEventsError(err instanceof Error ? err.message : "Failed to load calendar events");
     } finally {
@@ -331,12 +375,12 @@ export default function UniAdminPage() {
   }, [isUniversityAdmin, universityId]);
 
   useEffect(() => {
-    if (!user || loading || !isAdmin) return;
+    if (!user || loading || roleUserId !== user.id) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-time panel fetch keyed to auth/admin scope; each fetch manages its own loading/error state, not a synchronous mirror of a prop.
     void fetchAnnouncements();
     void fetchTimetables();
     void fetchCalendarEvents();
-  }, [user, loading, isAdmin, fetchAnnouncements, fetchTimetables, fetchCalendarEvents]);
+  }, [user, loading, roleUserId, isAdmin, fetchAnnouncements, fetchTimetables, fetchCalendarEvents]);
 
   const handleUploadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -593,7 +637,7 @@ export default function UniAdminPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Badge role={user.role ?? "student"} universityId={universityId ?? ""} />
+            <Badge role={role ?? "student"} universityId={universityId ?? ""} />
             <Button
               onClick={() => setShowUploadModal(true)}
             >
@@ -1556,7 +1600,7 @@ export default function UniAdminPage() {
 
         {/* Admin role info */}
         <div className="mt-6 px-4 py-3 rounded-[4px] border border-[--color-border] bg-[--color-background]/30 text-xs text-[--color-muted-text] font-mono">
-          Role: {user.role} {universityId ? `• University: ${universityId}` : ""}
+          Role: {role} {universityId ? `• University: ${universityId}` : ""}
         </div>
       </div>
     </main>
