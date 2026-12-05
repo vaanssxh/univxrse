@@ -7,8 +7,8 @@ export function Footer() {
   return (
     <footer className="bg-[--color-card-background] border-t border-[--color-border] mt-auto" role="contentinfo">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 lg:gap-12">
-          <div className="col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+          <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-2xl leading-none mb-4" aria-label="Univxrse Home">
               <span className="text-[--color-primary-accent]">UNIV</span>
               <span className="text-[--color-warm-beige]">XRSE</span>
@@ -53,8 +53,8 @@ export function Footer() {
             </div>
           </div>
 
-          <nav className="lg:col-span-1" aria-labelledby="footer-product">
-            <h3 id="footer-product" className="font-pixel text-[--color-warm-beige] text-xs uppercase tracking-wider mb-4">
+          <nav aria-labelledby="footer-product">
+            <h3 id="footer-product" className="font-sans text-sm font-medium text-[--color-warm-beige] mb-4">
               Product
             </h3>
             <ul className="space-y-3" role="list">
@@ -71,8 +71,8 @@ export function Footer() {
             </ul>
           </nav>
 
-          <nav className="lg:col-span-1" aria-labelledby="footer-community">
-            <h3 id="footer-community" className="font-pixel text-[--color-warm-beige] text-xs uppercase tracking-wider mb-4">
+          <nav aria-labelledby="footer-community">
+            <h3 id="footer-community" className="font-sans text-sm font-medium text-[--color-warm-beige] mb-4">
               Community
             </h3>
             <ul className="space-y-3" role="list">
@@ -89,26 +89,8 @@ export function Footer() {
             </ul>
           </nav>
 
-          <nav className="lg:col-span-1" aria-labelledby="footer-resources">
-            <h3 id="footer-resources" className="font-pixel text-[--color-warm-beige] text-xs uppercase tracking-wider mb-4">
-              Resources
-            </h3>
-            <ul className="space-y-3" role="list">
-              {siteConfig.footerLinks.resources.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-[--color-muted-text] hover:text-[--color-warm-beige] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <nav className="lg:col-span-1" aria-labelledby="footer-legal">
-            <h3 id="footer-legal" className="font-pixel text-[--color-warm-beige] text-xs uppercase tracking-wider mb-4">
+          <nav aria-labelledby="footer-legal">
+            <h3 id="footer-legal" className="font-sans text-sm font-medium text-[--color-warm-beige] mb-4">
               Legal
             </h3>
             <ul className="space-y-3" role="list">
@@ -131,8 +113,7 @@ export function Footer() {
             © {currentYear} Univxrse. All rights reserved. Built for <span className="text-[--color-warm-beige]">{siteConfig.university.name}</span>, {siteConfig.university.location}.
           </p>
           <p className="text-[--color-muted-text] text-sm">
-            <span className="font-pixel text-[--color-primary-accent] text-xs">PHASE 1</span>{" "}
-            Foundation release — modules are rolling out in stages.
+            <span className="text-[--color-warm-beige]">Phase 1</span> — foundation release. Modules are rolling out in stages.
           </p>
         </div>
       </div>

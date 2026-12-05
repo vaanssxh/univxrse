@@ -1,1 +1,0 @@
-unitimetable-implementation.md — UniTimetable page implementation with Supabase sections fetch, session validation, pixel-border styling, status indicators, and empty state

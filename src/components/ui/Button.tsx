@@ -29,15 +29,15 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-sans font-medium transition-all duration-150 rounded-[4px] border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-sans font-medium transition-[background-color,border-color,color] duration-150 rounded-[4px] border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] disabled:opacity-50 disabled:cursor-not-allowed";
 
     const variantStyles = {
       primary:
-        "bg-[--color-primary-accent] text-[--color-primary-text] border-[--color-primary-accent] shadow-[--shadow-pixel] hover:bg-[--color-secondary-accent] hover:border-[--color-secondary-accent] hover:shadow-[--shadow-pixel-hover] hover:translate-x-[-2px] hover:translate-y-[-2px] active:shadow-[--shadow-sm] active:translate-x-0 active:translate-y-0",
+        "bg-[--color-primary-accent] text-[--color-primary-text] border-[--color-primary-accent] shadow-[--shadow-pixel] hover:bg-[--color-secondary-accent] hover:border-[--color-secondary-accent]",
       secondary:
-        "bg-transparent text-[--color-primary-text] border-[--color-border] hover:bg-[--color-card-background] hover:border-[--color-border-hover] hover:shadow-[--shadow-pixel] hover:translate-x-[-2px] hover:translate-y-[-2px] active:shadow-[--shadow-sm] active:translate-x-0 active:translate-y-0",
+        "bg-transparent text-[--color-primary-text] border-[--color-border] hover:bg-[--color-card-background] hover:border-[--color-border-hover]",
       ghost:
-        "bg-transparent text-[--color-primary-text] border-transparent hover:bg-[--color-card-background] hover:text-[--color-warm-beige] active:bg-[--color-border]",
+        "bg-transparent text-[--color-primary-text] border-transparent hover:bg-[--color-card-background] hover:text-[--color-warm-beige]",
       outline:
         "bg-transparent text-[--color-primary-text] border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
     };
@@ -82,7 +82,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               />
             </svg>
-            <span>Loading...</span>
+            <span>Loading</span>
           </>
         ) : (
           <>

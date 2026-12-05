@@ -21,17 +21,17 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
     },
     ref
   ) => {
-    const baseStyles = "rounded-[4px] transition-all duration-200";
+    const baseStyles = "rounded-[4px] transition-[border-color,background-color] duration-200";
 
     const variantStyles = {
       default:
-        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-base] hover:border-[--color-border-hover] hover:shadow-[--shadow-md]",
+        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-base] hover:border-[--color-border-hover]",
       elevated:
-        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-lg] hover:shadow-[2px_8px_0_0_rgba(0,0,0,0.5)] hover:translate-x-[-2px] hover:translate-y-[-2px]",
+        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-lg] hover:border-[--color-border-hover]",
       outlined:
         "bg-transparent border border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-card-background]",
       pixel:
-        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-pixel] hover:shadow-[--shadow-pixel-hover] hover:translate-x-[-2px] hover:translate-y-[-2px]",
+        "bg-[--color-card-background] border border-[--color-border] shadow-[--shadow-pixel] hover:border-[--color-border-hover]",
     };
 
     const paddingStyles = {
@@ -41,9 +41,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
       lg: "p-8",
     };
 
-    const hoverStyles = hoverable
-      ? "cursor-pointer transform-gpu"
-      : "";
+    const hoverStyles = hoverable ? "cursor-pointer" : "";
 
     return (
       <div
@@ -86,7 +84,7 @@ const CardTitle = forwardRef<HTMLHeadingElement, CardTitleProps>(
     return (
       <Component
         ref={ref}
-        className={cn("font-pixel text-[--color-warm-beige] text-lg leading-tight", className)}
+        className={cn("font-sans text-base font-medium text-[--color-primary-text] leading-tight", className)}
         {...props}
       >
         {children}

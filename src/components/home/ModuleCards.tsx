@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/Card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { siteConfig } from "@/config/site";
@@ -87,15 +87,15 @@ export function ModuleCards() {
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[--color-card-background]/30" aria-labelledby="modules-title">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12">
-          <Badge variant="accent" size="lg" className="mb-4">
-            <span className="font-pixel text-xs">ECOSYSTEM</span>
+          <Badge variant="muted" size="lg" className="mb-4">
+            Ecosystem
           </Badge>
           <h2 id="modules-title" className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl leading-tight mb-4">
             The <span className="text-[--color-primary-accent]">Univxrse</span> Modules
           </h2>
           <p className="text-[--color-muted-text] text-lg max-w-2xl mx-auto leading-relaxed">
-            A complete student ecosystem — each module handles a distinct domain, yet they all
-            work together seamlessly. Built for JG University first, architected for every campus.
+            Eleven modules covering a student&apos;s full academic life.
+            Built for JG University first, designed for every campus.
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export function ModuleCards() {
                 <CardHeader>
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div
-                      className="w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform border"
+                      className="w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0 border"
                       style={{ backgroundColor: `${module.color}20`, borderColor: module.color }}
                     >
                       {moduleIcons[module.icon]}
@@ -129,19 +129,6 @@ export function ModuleCards() {
                   <CardDescription className="text-base">{module.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1" />
-                <CardFooter className="pt-4 border-t border-[--color-border]">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    fullWidth
-                    className="group-hover:text-[--color-warm-beige] group-hover:border-[--color-border-hover]"
-                  >
-                    Learn More
-                    <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </Button>
-                </CardFooter>
               </Card>
             </article>
           ))}

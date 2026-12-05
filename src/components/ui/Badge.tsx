@@ -21,7 +21,7 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     },
     ref
   ) => {
-    const baseStyles = "inline-flex items-center gap-1.5 font-sans font-medium rounded-full border";
+    const baseStyles = "inline-flex items-center gap-1.5 font-sans font-medium rounded-[4px] border";
 
     const variantStyles = {
       default:

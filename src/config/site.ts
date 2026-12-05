@@ -118,8 +118,6 @@ export const siteConfig = {
   navItems: [
     { label: "Home", href: "/" },
     { label: "Modules", href: "/modules" },
-    { label: "About", href: "/about" },
-    { label: "Contact", href: "/contact" },
     { label: "Profile", href: "/profile" },
   ],
   footerLinks: {
@@ -134,19 +132,10 @@ export const siteConfig = {
       { label: "UniCommunity", href: "/unicommunity" },
       { label: "UniContribute", href: "/unicontribute" },
       { label: "UniMentor", href: "/unimentor" },
-      { label: "Student Stories", href: "/stories" },
-    ],
-    resources: [
-      { label: "Documentation", href: "/docs" },
-      { label: "Help Center", href: "/help" },
-      { label: "API Reference", href: "/api-docs" },
-      { label: "Status", href: "/status" },
     ],
     legal: [
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Terms of Service", href: "/terms" },
-      { label: "Cookie Policy", href: "/cookies" },
-      { label: "Accessibility", href: "/accessibility" },
     ],
   },
 } as const;

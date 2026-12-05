@@ -23,10 +23,6 @@ export const colors = {
   warning: '#d4a55e',
   error: '#c95a5a',
   info: '#5a8bbd',
-
-  // Background pattern colors (reduced opacity for Phase 1.5)
-  patternDot: 'rgba(215, 155, 124, 0.3)',
-  patternGrid: 'rgba(215, 155, 124, 0.2)',
 } as const;
 
 export const typography = {
@@ -90,13 +86,12 @@ export const shadows = {
   md: '0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3)',
   lg: '0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3)',
   pixel: '4px 4px 0 0 rgb(0 0 0 / 0.5)',
-  pixelHover: '6px 6px 0 0 rgb(0 0 0 / 0.5)',
 } as const;
 
 export const transitions = {
-  fast: '150ms ease',
-  base: '200ms ease',
-  slow: '300ms ease',
+  fast: '150ms cubic-bezier(0.22, 1, 0.36, 1)',
+  base: '200ms cubic-bezier(0.22, 1, 0.36, 1)',
+  slow: '300ms cubic-bezier(0.22, 1, 0.36, 1)',
 } as const;
 
 export const zIndex = {

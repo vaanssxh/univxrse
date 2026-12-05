@@ -55,7 +55,7 @@ export function Header() {
     return (
       <header
         className={cn(
-          "fixed top-0 left-0 right-0 z-[200] transition-all duration-200",
+          "fixed top-0 left-0 right-0 z-[200] transition-[background-color,box-shadow] duration-200",
           scrolled
             ? "bg-[--color-background]/95 backdrop-blur-sm border-b border-[--color-border] shadow-[--shadow-md]"
             : "bg-transparent"
@@ -66,7 +66,7 @@ export function Header() {
           <div className="flex h-16 items-center justify-between">
             <Link
               href="/"
-              className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
+              className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
               aria-label="Univxrse Home"
             >
               <Image
@@ -76,15 +76,15 @@ export function Header() {
                 height={32}
                 className="rounded-[4px]"
               />
-              <span className="font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]">
+              <span className="font-pixel text-[--color-warm-beige] text-xl leading-none">
                 <span className="text-[--color-primary-accent]">UNIV</span>
                 <span className="text-[--color-warm-beige]">XRSE</span>
               </span>
             </Link>
             <div className="hidden md:flex md:items-center md:gap-3">
-              <div className="h-8 w-24 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
-              <div className="h-8 w-28 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
-              <div className="h-8 w-24 animate-pulse bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+              <div className="h-8 w-24 bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+              <div className="h-8 w-28 bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
+              <div className="h-8 w-24 bg-[--color-card-background] rounded-[4px]" aria-hidden="true" />
             </div>
             <button
               type="button"
@@ -106,7 +106,7 @@ export function Header() {
   return (
     <header
       className={cn(
-        "fixed top-0 left-0 right-0 z-[200] transition-all duration-200",
+        "fixed top-0 left-0 right-0 z-[200] transition-[background-color,box-shadow] duration-200",
         scrolled
           ? "bg-[--color-background]/95 backdrop-blur-sm border-b border-[--color-border] shadow-[--shadow-md]"
           : "bg-transparent"
@@ -121,7 +121,7 @@ export function Header() {
           <div className="flex items-center gap-8">
             <Link
               href="/"
-              className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
+              className="flex items-center gap-2 font-pixel text-[--color-warm-beige] text-xl leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
               aria-label="Univxrse Home"
             >
               <Image
@@ -131,12 +131,12 @@ export function Header() {
                 height={32}
                 className="rounded-[4px]"
               />
-              <span className="font-pixel text-[--color-warm-beige] text-xl leading-none hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]">
+              <span className="font-pixel text-[--color-warm-beige] text-xl leading-none">
                 <span className="text-[--color-primary-accent]">UNIV</span>
                 <span className="text-[--color-warm-beige]">XRSE</span>
               </span>
               <span className="hidden sm:inline-block w-px h-6 bg-[--color-border] mx-1" aria-hidden="true" />
-              <span className="font-sans text-xs text-[--color-muted-text] uppercase tracking-widest">Student Ecosystem</span>
+              <span className="hidden sm:block font-sans text-xs text-[--color-muted-text]">Student Ecosystem</span>
             </Link>
 
             <div className="hidden md:flex md:items-center md:gap-1">
@@ -153,11 +153,6 @@ export function Header() {
           </div>
 
           <div className="hidden md:flex md:items-center md:gap-3">
-            <Link href="/modules">
-              <Button variant="ghost" size="sm">
-                Explore Modules
-              </Button>
-            </Link>
             {isSignedIn ? (
               <>
                 <Link href="/modules">
@@ -165,28 +160,18 @@ export function Header() {
                     Dashboard
                   </Button>
                 </Link>
-                <Link href="/profile">
-                  <Button variant="secondary" size="sm">
-                    Profile
-                  </Button>
-                </Link>
                 <Button variant="ghost" size="sm" onClick={handleSignOut}>
                   Sign Out
                 </Button>
               </>
             ) : (
-              <>
-                <GoogleSignInButton variant="secondary" size="sm" redirectTo="/auth/callback?next=/modules" />
-                <GoogleSignInButton variant="primary" size="sm" redirectTo="/auth/callback?next=/modules">
-                  Get Started
-                </GoogleSignInButton>
-              </>
+              <GoogleSignInButton variant="primary" size="sm" redirectTo="/auth/callback?next=/modules" />
             )}
           </div>
 
           <button
             type="button"
-            className="md:hidden p-2 rounded-[4px] text-[--color-muted-text] hover:text-[--color-warm-beige] hover:bg-[--color-card-background] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background]"
+            className="md:hidden p-2 rounded-[4px] text-[--color-muted-text] hover:text-[--color-warm-beige] hover:bg-[--color-card-background] transition-[color,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background]"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
@@ -211,7 +196,7 @@ export function Header() {
         <div
           id="mobile-menu"
           className={cn(
-            "md:hidden overflow-hidden transition-all duration-200 ease-in-out border-t border-[--color-border] bg-[--color-background]",
+            "md:hidden overflow-hidden transition-[max-height,opacity] duration-200 border-t border-[--color-border] bg-[--color-background]",
             mobileMenuOpen ? "max-h-96 opacity-100 pb-4" : "max-h-0 opacity-0"
           )}
           role="navigation"
@@ -222,7 +207,7 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="block px-3 py-2.5 text-base font-medium text-[--color-muted-text] hover:text-[--color-warm-beige] hover:bg-[--color-card-background] rounded-[4px] transition-all"
+                className="block px-3 py-2.5 text-base font-medium text-[--color-muted-text] hover:text-[--color-warm-beige] hover:bg-[--color-card-background] rounded-[4px] transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {item.label}
@@ -239,22 +224,12 @@ export function Header() {
                     Dashboard
                   </Button>
                 </Link>
-                <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="secondary" size="md" fullWidth>
-                    Profile
-                  </Button>
-                </Link>
                 <Button variant="ghost" size="md" fullWidth onClick={handleSignOut}>
                   Sign Out
                 </Button>
               </>
             ) : (
-              <>
-                <GoogleSignInButton variant="secondary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full" />
-                <GoogleSignInButton variant="primary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full">
-                  Get Started
-                </GoogleSignInButton>
-              </>
+              <GoogleSignInButton variant="primary" size="md" fullWidth redirectTo="/auth/callback?next=/modules" className="w-full" />
             )}
           </div>
         </div>
