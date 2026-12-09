@@ -140,6 +140,13 @@ export default function UniAdminPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
+  // University selector (super admin only; uni admins are auto-scoped by the API)
+  const [universities, setUniversities] = useState<{ id: string; name: string }[]>([]);
+  const [universitiesLoading, setUniversitiesLoading] = useState(false);
+  const [universitiesError, setUniversitiesError] = useState<string | null>(null);
+  const [selectedUniversityId, setSelectedUniversityId] = useState("");
+  const [universitiesRetry, setUniversitiesRetry] = useState(0);
+
   // Edit modal state
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingResource, setEditingResource] = useState<StudyResource | null>(null);
@@ -263,6 +270,46 @@ export default function UniAdminPage() {
   const isSuperAdmin = role === "super_admin";
   const isUniversityAdmin = role === "university_admin";
   const universityId = roleUniversityId;
+
+  // Fetch active universities for the upload form's university selector.
+  // Super admins pick a target university; uni admins are auto-scoped by
+  // the API and never see this field. Runs once per resolved admin
+  // identity; re-runnable via the retry counter.
+  useEffect(() => {
+    if (!isSuperAdmin || !user || roleUserId !== user.id) return;
+    let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one fetch per admin identity (guarded by roleUserId); cancellation guard, not a synchronous mirror of a prop
+    setUniversitiesLoading(true);
+    setUniversitiesError(null);
+    (async () => {
+      const { data, error } = await supabase
+        .from("universities")
+        .select("id, name")
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+      if (cancelled) return;
+      if (error) {
+        setUniversitiesError("Failed to load universities");
+        console.error(`Failed to fetch universities: ${error.message} (Code: ${error.code})`);
+      } else {
+        setUniversities((data ?? []) as { id: string; name: string }[]);
+      }
+      setUniversitiesLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, isSuperAdmin, user, roleUserId, universitiesRetry]);
+
+  // Lock background scroll while the upload modal is open; restore on close/unmount
+  useEffect(() => {
+    if (!showUploadModal) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [showUploadModal]);
 
   // Load study resources (university admins scoped to their university; super admins see all)
   const refreshResources = useCallback(async (signal?: AbortSignal) => {
@@ -403,6 +450,7 @@ export default function UniAdminPage() {
       const result = await response.json().catch(() => null);
       setShowUploadModal(false);
       setSelectedFile(null);
+      setSelectedUniversityId("");
       // Reset form fields explicitly
       const form = e.currentTarget;
       form.reset();
@@ -1286,19 +1334,27 @@ export default function UniAdminPage() {
 
         {/* Upload Modal */}
         <div
-          className={`fixed inset-0 z-[60] ${
-            showUploadModal ? "flex" : "hidden"
+          className={`fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-4 sm:p-6 ${
+            showUploadModal ? "" : "hidden"
           }`}
         >
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowUploadModal(false)}
           />
-          <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto hover:!shadow-[--shadow-pixel] hover:!translate-x-0 hover:!translate-y-0">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg">Upload Study Resource</CardTitle>
+          <Card
+            variant="pixel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="upload-modal-title"
+            className="relative flex w-[90%] max-w-md flex-col overflow-hidden p-0 sm:max-w-lg max-h-[min(52rem,calc(100dvh-2rem))]"
+          >
+            <CardHeader className="shrink-0 pb-3">
+              <CardTitle id="upload-modal-title" className="text-lg">
+                Upload Study Resource
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 pb-6">
+            <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 px-5 pb-2">
               <form encType="multipart/form-data" onSubmit={handleUploadSubmit}>
                 <div className="space-y-4">
                   <div>
@@ -1339,7 +1395,7 @@ export default function UniAdminPage() {
                       ))}
                     </select>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="priority" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
                         Priority
@@ -1371,7 +1427,7 @@ export default function UniAdminPage() {
                       </select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="academic_year" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
                         Academic Year
@@ -1412,16 +1468,54 @@ export default function UniAdminPage() {
                   {isSuperAdmin && (
                     <div>
                       <label htmlFor="university_id" className="block font-pixel text-[--color-warm-beige] text-sm mb-2">
-                        University ID *
+                        University *
                       </label>
-                      <input
-                        id="university_id"
-                        name="university_id"
-                        type="text"
-                        required
-                        placeholder="Required"
-                        className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
-                      />
+                      {universitiesLoading && (
+                        <div className="px-4 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                          Loading universities…
+                        </div>
+                      )}
+                      {!universitiesLoading && universitiesError && (
+                        <div className="space-y-2">
+                          <div className="px-4 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-mono">
+                            {universitiesError}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                            onClick={() => setUniversitiesRetry((r) => r + 1)}
+                          >
+                            Retry
+                          </Button>
+                        </div>
+                      )}
+                      {!universitiesLoading && !universitiesError && universities.length === 0 && (
+                        <div className="px-4 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                          No active universities found.
+                        </div>
+                      )}
+                      {!universitiesLoading && !universitiesError && universities.length > 0 && (
+                        <select
+                          id="university_id"
+                          name="university_id"
+                          required
+                          value={selectedUniversityId}
+                          disabled={uploading}
+                          onChange={(e) => setSelectedUniversityId(e.target.value)}
+                          className="w-full px-4 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] font-mono text-sm"
+                        >
+                          <option value="" disabled>
+                            Select a university…
+                          </option>
+                          {universities.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   )}
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -1490,12 +1584,30 @@ export default function UniAdminPage() {
                       {uploadError}
                     </div>
                   )}
-                  <div className="flex justify-end gap-3 pt-4">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setShowUploadModal(false)}>
+                  <div className="sticky bottom-0 z-10 -mx-5 mt-4 border-t border-[--color-border] bg-[--color-card-background] px-5 py-3 flex items-center justify-end gap-3">
+                    <Button type="button" variant="outline" size="sm" className="min-h-[44px]" onClick={() => setShowUploadModal(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" loading={uploading} disabled={uploading || !selectedFile}>
-                      {uploading ? "Uploading…" : !selectedFile ? "Select a PDF First" : "Upload Resource"}
+                    <Button
+                      type="submit"
+                      loading={uploading}
+                      className="min-h-[44px]"
+                      disabled={
+                        uploading ||
+                        !selectedFile ||
+                        (isSuperAdmin &&
+                          (selectedUniversityId === "" ||
+                            universitiesLoading ||
+                            universitiesError !== null))
+                      }
+                    >
+                      {uploading
+                        ? "Uploading…"
+                        : isSuperAdmin && selectedUniversityId === ""
+                          ? "Select a University First"
+                          : !selectedFile
+                            ? "Select a PDF First"
+                            : "Upload Resource"}
                     </Button>
                   </div>
                 </div>
