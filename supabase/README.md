@@ -173,6 +173,7 @@ ALTER TABLE subjects ADD CONSTRAINT fk_subjects_semester_program
 | `0003_seed_data.sql` | JG University + 5 B.Tech programs + 8 semesters each |
 | `0004_security_function_hardening.sql` | **Removes p_user_id from helper functions, revokes PUBLIC execute, grants authenticated execute, updates user_roles policy, drops is_moderator** |
 | `0005_profile_auto_creation.sql` | **Trigger on auth.users for automatic profile creation on first authentication. Reads Google OAuth metadata (full_name, name, avatar_url, picture), generates unique username via retry loop with ON CONFLICT (username) DO NOTHING + GET DIAGNOSTICS to avoid TOCTOU race conditions. ON CONFLICT (id) DO NOTHING preserves existing profiles. Function owner explicitly set to postgres (superuser) for RLS bypass. No GRANT to authenticated.** |
+| `0021_grant_baseline_privileges_feature_tables.sql` | **Baseline table-level GRANTs missing since project bootstrap: SELECT on `announcements`/`calendar_events` to anon + authenticated, SELECT on `study_resources` to anon, INSERT/UPDATE/DELETE on all three to authenticated. Fixes 42501 "permission denied" on /api/announcements and /api/calendar-events (RLS was never reached because the REST role had no table privileges).** |
 
 **Order matters:** Run in sequence (0001 → 0002 → 0003 → 0004 → 0005).
 
