@@ -1,0 +1,45 @@
+-- 0022_grant_select_universities.sql
+--
+-- MISSING BASE GRANT ON universities
+--
+-- universities was created in 0001 and had RLS enabled in 0002 with three
+-- SELECT/management policies:
+--   * "Public can view active universities"   (TO anon, authenticated — is_active)
+--   * "Authenticated can view all universities" (TO authenticated)
+--   * "Super admin can manage universities"   (TO authenticated — is_super_admin())
+--
+-- But no migration ever granted the base SELECT privilege. PostgREST
+-- enforces base privileges BEFORE RLS is evaluated, so every query against
+-- universities fails with:
+--
+--   HTTP 401  {"code":"42501","message":"permission denied for table
+--   universities","hint":"Grant the required privileges to the current role
+--   with: GRANT SELECT ON public.universities TO anon;"}
+--
+-- 0021 fixed this for announcements / calendar_events / study_resources,
+-- and 0006 / 0015 / 0018 granted base privileges for profiles / user_roles
+-- / study_resources — universities was never covered. This breaks the
+-- /uniadmin upload form's university selector (authenticated super-admin
+-- fetch of active universities), which currently shows "Failed to load
+-- universities".
+--
+-- Idempotent: GRANT is idempotent in PostgreSQL.
+--
+-- anon gets SELECT only — the existing 0002 policy "Public can view active
+-- universities" (is_active = true) remains the enforcement layer, matching
+-- the project's 0021 pattern. authenticated gets SELECT so the 0002 policy
+-- "Authenticated can view all universities" (needed by the admin selector
+-- and membership checks) can be evaluated. No write privileges are
+-- granted; university management stays exclusively in the super_admin
+-- FOR ALL policy.
+
+GRANT SELECT ON public.universities TO anon, authenticated;
+
+-- ============================================================================
+-- VERIFY (run after applying)
+-- ============================================================================
+-- SELECT grantor, grantee, privilege_type
+-- FROM information_schema.role_table_grants
+-- WHERE table_schema='public' AND table_name='universities'
+-- ORDER BY grantee, privilege_type;
+-- Expected: anon → SELECT, authenticated → SELECT.

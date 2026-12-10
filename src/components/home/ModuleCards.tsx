@@ -111,33 +111,34 @@ export function ModuleCards() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {siteConfig.modules.map((module, index) => (
-            <article
-              key={module.id}
-              className={`group relative ${index % 2 === 1 ? "xl:mt-8" : ""}`}
-            >
-              <Card variant="pixel" padding="md" hoverable className="card-lift h-full flex flex-col">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-4 mb-4">
-                    <div
-                      className="tile-tactile w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: `${module.color}20`, borderColor: module.color, color: module.color }}
-                    >
-                      {moduleIcons[module.icon]}
+            <Link href={module.href} key={module.id}>
+              <article
+                className={`group relative ${index % 2 === 1 ? "xl:mt-8" : ""}`}
+              >
+                <Card variant="pixel" padding="md" hoverable className="card-lift h-full flex flex-col">
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-4 mb-4">
+                      <div
+                        className="tile-tactile w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0"
+                        style={{ backgroundColor: `${module.color}20`, borderColor: module.color, color: module.color }}
+                      >
+                        {moduleIcons[module.icon]}
+                      </div>
+                      <Badge
+                        variant={statusBadgeVariants[module.status]}
+                        size="sm"
+                        className="whitespace-nowrap"
+                      >
+                        {statusLabels[module.status]}
+                      </Badge>
                     </div>
-                    <Badge
-                      variant={statusBadgeVariants[module.status]}
-                      size="sm"
-                      className="whitespace-nowrap"
-                    >
-                      {statusLabels[module.status]}
-                    </Badge>
-                  </div>
-                  <CardTitle className="font-display text-lg sm:text-xl font-semibold tracking-tight">{module.name}</CardTitle>
-                  <CardDescription className="text-base">{module.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1" />
-              </Card>
-            </article>
+                    <CardTitle className="font-display text-lg sm:text-xl font-semibold tracking-tight">{module.name}</CardTitle>
+                    <CardDescription className="text-base">{module.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-1" />
+                </Card>
+              </article>
+            </Link>
           ))}
         </div>
 

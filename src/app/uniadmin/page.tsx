@@ -289,8 +289,24 @@ export default function UniAdminPage() {
         .order("name", { ascending: true });
       if (cancelled) return;
       if (error) {
-        setUniversitiesError("Failed to load universities");
-        console.error(`Failed to fetch universities: ${error.message} (Code: ${error.code})`);
+        // Surface the actual PostgREST failure (message + code + hint + details)
+        // so a 42501 "permission denied" is diagnosable instead of a generic
+        // string. Falls back to the generic text only if the error is empty.
+        const errorDetail = [
+          error.message,
+          error.code ? `code ${error.code}` : "",
+          error.hint,
+          error.details,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" — ");
+        setUniversitiesError(errorDetail || "Failed to load universities");
+        console.error("Failed to fetch universities:", {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        });
       } else {
         setUniversities((data ?? []) as { id: string; name: string }[]);
       }
