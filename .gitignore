@@ -41,6 +41,13 @@ yarn-error.log*
 next-env.d.ts
 .env.local
 
+# internal working docs (not for end users / general readers)
+HANDOFF.md
+PROGRESS.md
+implementation-proposal.md
+read-only-sql-report.md
+/memory/
+
 # OpenNext
 .open-next
 

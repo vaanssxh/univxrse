@@ -115,7 +115,7 @@ export default function ProfileEditPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[--color-background] pt-16">
+      <div className="min-h-screen bg-[--color-background]">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-2xl mx-auto">
             <Card variant="pixel" padding="lg">
@@ -130,7 +130,7 @@ export default function ProfileEditPage() {
 
   if (error || !profile) {
     return (
-      <div className="min-h-screen bg-[--color-background] pt-16">
+      <div className="min-h-screen bg-[--color-background]">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-2xl mx-auto">
             <Card variant="pixel" padding="lg">
@@ -159,7 +159,7 @@ export default function ProfileEditPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[--color-background] pt-16">
+    <div className="min-h-screen bg-[--color-background]">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">
           <h1 className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl leading-tight mb-2">

@@ -317,6 +317,76 @@ export default function UniAdminPage() {
     };
   }, [supabase, isSuperAdmin, user, roleUserId, universitiesRetry]);
 
+  // Controlled university selector shared by the three admin publishing
+  // forms (announcements / timetables / calendar events). Reuses the same
+  // state and fetch effect as the PDF upload modal and mirrors its
+  // loading / error / empty / retry states. Submit handlers read the value
+  // from `selectedUniversityId` — no manual UUID entry anywhere.
+  const renderUniversitySelect = ({
+    id,
+    label,
+    required,
+    disabled,
+    emptyOptionLabel,
+  }: {
+    id: string;
+    label: string;
+    required: boolean;
+    disabled: boolean;
+    emptyOptionLabel: string;
+  }) => (
+    <div>
+      <label htmlFor={id} className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+        {label}
+      </label>
+      {universitiesLoading && (
+        <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+          Loading universities…
+        </div>
+      )}
+      {!universitiesLoading && universitiesError && (
+        <div className="space-y-2">
+          <div className="px-3 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-mono">
+            {universitiesError}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() => setUniversitiesRetry((r) => r + 1)}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+      {!universitiesLoading && !universitiesError && universities.length === 0 && (
+        <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+          No active universities found.
+        </div>
+      )}
+      {!universitiesLoading && !universitiesError && universities.length > 0 && (
+        <select
+          id={id}
+          required={required}
+          value={selectedUniversityId}
+          disabled={disabled}
+          onChange={(e) => setSelectedUniversityId(e.target.value)}
+          className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm"
+        >
+          <option value="" disabled={required}>
+            {emptyOptionLabel}
+          </option>
+          {universities.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+
   // Lock background scroll while the upload modal is open; restore on close/unmount
   useEffect(() => {
     if (!showUploadModal) return;
@@ -872,10 +942,10 @@ export default function UniAdminPage() {
                   const contentValue = content?.value?.trim();
                   if (contentValue) payload.content = contentValue;
                   if (isSuperAdmin) {
-                    // Super admins may target a specific university; uni admins are always scoped to their own.
-                    const uniTarget = target.querySelector('input[name="announce-university"]') as HTMLInputElement;
-                    const uniValue = uniTarget?.value?.trim();
-                    if (uniValue) payload.university_id = uniValue;
+                    // Super admins may target a specific university (or leave it
+                    // empty for a system-wide announcement); uni admins are
+                    // always scoped to their own university by the API.
+                    if (selectedUniversityId) payload.university_id = selectedUniversityId;
                   }
 
                   const response = await fetch("/api/announcements", {
@@ -887,6 +957,7 @@ export default function UniAdminPage() {
                   const data = await response.json().catch(() => null);
                   if (response.ok) {
                     target.reset();
+                    setSelectedUniversityId("");
                     setToast({ message: data?.message || "Announcement created", type: "success" });
                     void fetchAnnouncements();
                   } else {
@@ -926,15 +997,17 @@ export default function UniAdminPage() {
                       ))}
                     </select>
                   </div>
-                  {isSuperAdmin && (
-                    <div>
-                      <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">University ID (optional)</label>
-                      <input name="announce-university" placeholder="System-wide" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
-                    </div>
-                  )}
+                  {isSuperAdmin &&
+                    renderUniversitySelect({
+                      id: "announce-university",
+                      label: "University (optional — system-wide)",
+                      required: false,
+                      disabled: announcing,
+                      emptyOptionLabel: "System-wide (all universities)",
+                    })}
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); }}>Cancel</Button>
+                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); setSelectedUniversityId(""); }}>Cancel</Button>
                   <Button type="submit" variant="primary" loading={announcing}>Create Announcement</Button>
                 </div>
               </form>
@@ -1027,8 +1100,10 @@ export default function UniAdminPage() {
                 try {
                   const target = e.currentTarget;
                   const fd = new FormData(target);
-                  const uniValue = (target.querySelector('input[name="timetable-university"]') as HTMLInputElement)?.value?.trim();
-                  if (isSuperAdmin && uniValue) fd.set("university_id", uniValue);
+                  // Super admin: university comes from the shared controlled
+                  // select (required); uni admins are always scoped to their
+                  // own university by the API.
+                  if (isSuperAdmin && selectedUniversityId) fd.set("university_id", selectedUniversityId);
                   const sourceValue = (target.querySelector('input[name="timetable-source"]') as HTMLInputElement)?.value?.trim();
                   if (sourceValue) fd.set("source", sourceValue);
 
@@ -1040,6 +1115,7 @@ export default function UniAdminPage() {
                   const data = await response.json().catch(() => null);
                   if (response.ok) {
                     target.reset();
+                    setSelectedUniversityId("");
                     setToast({ message: data?.message || "Timetable saved", type: "success" });
                     void fetchTimetables();
                   } else {
@@ -1086,12 +1162,14 @@ export default function UniAdminPage() {
                     <input name="timetable-source" placeholder="e.g. Exam Board" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
                 </div>
-                {isSuperAdmin && (
-                  <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">University ID {isUniversityAdmin ? "(optional)" : "*(required)"}</label>
-                    <input name="timetable-university" required={!isUniversityAdmin} placeholder={isUniversityAdmin ? "Own university" : "Required"} className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
-                  </div>
-                )}
+                {isSuperAdmin &&
+                  renderUniversitySelect({
+                    id: "timetable-university",
+                    label: "University *",
+                    required: true,
+                    disabled: publishingTimetable,
+                    emptyOptionLabel: "Select a university…",
+                  })}
                 <div>
                   <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">PDF File *</label>
                   <input name="file" type="file" accept="application/pdf" required className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm file:mr-3 file:border-0 file:bg-[--color-primary-accent] file:px-3 file:py-1 file:text-[--color-background] file:font-pixel file:text-xs file:rounded-[4px]" />
@@ -1101,8 +1179,20 @@ export default function UniAdminPage() {
                   <span className="font-mono text-xs text-[--color-warm-beige]">Publish immediately (archives the previous approved version)</span>
                 </label>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); }}>Cancel</Button>
-                  <Button type="submit" variant="primary" loading={publishingTimetable}>Save Timetable</Button>
+                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); setSelectedUniversityId(""); }}>Cancel</Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={publishingTimetable}
+                    disabled={
+                      isSuperAdmin &&
+                      (selectedUniversityId === "" ||
+                        universitiesLoading ||
+                        universitiesError !== null)
+                    }
+                  >
+                    Save Timetable
+                  </Button>
                 </div>
               </form>
             </div>
@@ -1198,7 +1288,6 @@ export default function UniAdminPage() {
                   const endDate = (target.querySelector('input[name="calendar-end"]') as HTMLInputElement)?.value;
                   const locationValue = (target.querySelector('input[name="calendar-location"]') as HTMLInputElement)?.value?.trim();
                   const allDay = (target.querySelector('input[name="calendar-allday"]') as HTMLInputElement)?.checked === true;
-                  const uniValue = (target.querySelector('input[name="calendar-university"]') as HTMLInputElement)?.value?.trim() || null;
 
                   const payload: Record<string, string | boolean> = { title, start_date: startDate };
                   if (description) payload.description = description;
@@ -1206,7 +1295,10 @@ export default function UniAdminPage() {
                   if (endDate) payload.end_date = endDate; // empty end_date → 400; omit instead
                   if (locationValue) payload.location = locationValue;
                   payload.all_day = allDay;
-                  if (isSuperAdmin && uniValue) payload.university_id = uniValue;
+                  // Super admin: university comes from the shared controlled
+                  // select (required); uni admins are always scoped to their
+                  // own university by the API.
+                  if (isSuperAdmin && selectedUniversityId) payload.university_id = selectedUniversityId;
 
                   const response = await fetch("/api/calendar-events", {
                     method: "POST",
@@ -1217,6 +1309,7 @@ export default function UniAdminPage() {
                   const data = await response.json().catch(() => null);
                   if (response.ok) {
                     target.reset();
+                    setSelectedUniversityId("");
                     setToast({ message: data?.message || "Calendar event created", type: "success" });
                     void fetchCalendarEvents();
                   } else {
@@ -1263,22 +1356,34 @@ export default function UniAdminPage() {
                     <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">Location</label>
                     <input name="calendar-location" placeholder="e.g. Seminar Hall A" className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
                   </div>
-                  <div>
-                    <label className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
-                      University ID {isUniversityAdmin ? "(optional)" : "*(required)"}
-                    </label>
-                    {isSuperAdmin && (
-                      <input name="calendar-university" required={!isUniversityAdmin} placeholder={isUniversityAdmin ? "Own university" : "Required"} className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm" />
-                    )}
-                  </div>
+                  {isSuperAdmin &&
+                    renderUniversitySelect({
+                      id: "calendar-university",
+                      label: "University *",
+                      required: true,
+                      disabled: creatingEvent,
+                      emptyOptionLabel: "Select a university…",
+                    })}
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" name="calendar-allday" className="h-4 w-4 accent-[--color-primary-accent]" />
                   <span className="font-mono text-xs text-[--color-warm-beige]">All day</span>
                 </label>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); }}>Cancel</Button>
-                  <Button type="submit" variant="primary" loading={creatingEvent}>Create Event</Button>
+                  <Button type="button" variant="outline" onClick={(ev) => { ev.currentTarget.closest("form")?.reset(); setSelectedUniversityId(""); }}>Cancel</Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={creatingEvent}
+                    disabled={
+                      isSuperAdmin &&
+                      (selectedUniversityId === "" ||
+                        universitiesLoading ||
+                        universitiesError !== null)
+                    }
+                  >
+                    Create Event
+                  </Button>
                 </div>
               </form>
             </div>

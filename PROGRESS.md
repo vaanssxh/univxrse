@@ -2,6 +2,16 @@
 
 _Chronological record. Do not duplicate full handoffs. Never mark work complete without evidence._
 
+## 2026-12-10 — Student registration (e234) + logout role-fetch fix + admin publishing audit (uncommitted)
+- **e234 explicit student registration** — committed `f8ecad3`, now FROZEN. Non-automatic role assignment; CTA → `/api/student-register` → RPC `assign_student_default_university()` (migration `0023`). `StudentRegisterCTA.tsx` fail-closed; success navigates via `window.location.href` (intentional, do not change).
+- **840d first-time experience refinement** — CTA moved into `StudentOnboarding.tsx` (new untracked file) mounted once below JG info; "all 11 modules" copy; UniAdmin admin-only; working-first ordering.
+- **Logout role-fetch fix** (`src/app/unistudy-resources/page.tsx`) — role effect had no stale/unmount guard and no session re-check; `onAuthStateChange` ignored `SIGNED_OUT`. A query fired during sign-out logged an empty `{}` error. Fixed: `SIGNED_OUT` clears user+role silently; re-validate with `getUser()` before the query; `stale` flag discards in-flight responses; `roleFetchedFor` ref; real DB/network errors still logged. Cleaned the IIFE smell.
+- **Admin publishing audit** — `src/app/uniadmin/page.tsx` university dropdowns standardized (announcements optional; timetables/calendar required + submit gating; PDF modal untouched). Student PDF-visibility root-cause chain C1–C7; leading hypothesis = production drift (migrations applied manually). Diagnostic SQL `supabase/DIAGNOSTICS_study_resources_visibility.sql` prepared (SELECT/SHOW only — not executed).
+- **Social link** — Twitter/X → `https://x.com/univxrsee`; footer `aria-label` updated to "Univxrse on X".
+- **.gitignore** — internal working docs (`HANDOFF.md`, `PROGRESS.md`, `implementation-proposal.md`, `read-only-sql-report.md`, `/memory/`) added.
+- **Verified:** `npm run lint` 0 errors (4 pre-existing warnings in unchanged files); `npm run build` passes (29 routes).
+- **Uncommitted** — per user instruction, no commit/push/deploy.
+
 ## 2026-12-05 — Turntable Phase 1.5: visual polish (complete, uncommitted)
 - Fixed the last stale-color bug: 8 hard-coded pre-Turntable `rgba()` tints in `DashboardPreview.tsx` remapped to the token hues (coral→`rgba(244,90,77,.2)` ×4, success→`rgba(46,139,107,.2)` ×2, warning→`rgba(183,121,31,.2)` ×2); `rgba\(` sweep of `src/` confirms none remain.
 - Removed redundant `active:translate-y-[5px]` from `Button` primary — `.btn-tactile:active` already applies the 5px press (`--btn-press`), incl. reduced-motion neutralization.

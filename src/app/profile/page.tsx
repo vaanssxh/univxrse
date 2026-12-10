@@ -100,7 +100,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[--color-background] pt-16">
+      <div className="min-h-screen bg-[--color-background]">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-2xl mx-auto">
             <div className="animate-spin w-8 h-8 border-4 border-[--color-primary-accent] border-t-transparent rounded-full mx-auto mb-4" aria-hidden="true" />
@@ -113,7 +113,7 @@ export default function ProfilePage() {
 
   if (error || !profile) {
     return (
-      <div className="min-h-screen bg-[--color-background] pt-16">
+      <div className="min-h-screen bg-[--color-background]">
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-2xl mx-auto">
             <p className="text-[--color-error]">{error ?? "Profile not found"}</p>
@@ -130,7 +130,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[--color-background] pt-16">
+    <div className="min-h-screen bg-[--color-background]">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">
           <h1 className="font-pixel text-[--color-warm-beige] text-3xl sm:text-4xl md:text-5xl leading-tight mb-2">

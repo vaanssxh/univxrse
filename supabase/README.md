@@ -177,6 +177,9 @@ ALTER TABLE subjects ADD CONSTRAINT fk_subjects_semester_program
 
 **Order matters:** Run in sequence (0001 → 0002 → 0003 → 0004 → 0005).
 
+> **Read-only diagnostic (not a migration):** `supabase/DIAGNOSTICS_study_resources_visibility.sql` (prepared 2026-12-10 for the admin publishing workflow audit) contains ONLY SELECT/SHOW statements. It has NOT been executed. Run it in the SQL Editor only with explicit approval, and apply the underlying migrations (0015–0022) it references before relying on its PASS results.
+
+
 ---
 
 ## Applying Migrations

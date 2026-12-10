@@ -99,7 +99,10 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <Header />
-        <main className="flex-1">{children}</main>
+        {/* Header is `fixed` (out of flow). Reserving its 64px height here — one
+            source of truth for header clearance — is what page containers rely on,
+            instead of each page padding itself or negative-margin/z-index hacks. */}
+        <main className="flex-1 pt-16">{children}</main>
         <Footer />
       </body>
     </html>

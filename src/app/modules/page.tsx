@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { ModuleCards } from "@/components/home/ModuleCards";
-import { StudentRegisterCTA } from "@/components/layout/StudentRegisterCTA";
 
 export default function ModulesPage() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
@@ -59,12 +58,8 @@ export default function ModulesPage() {
             </h2>
             <p className="text-[--color-muted-text] text-lg max-w-2xl mx-auto leading-relaxed">
               Signed in as <strong className="text-[--color-warm-beige]">{user.email}</strong>.
-              This is your central hub — all 10 Univxrse modules are accessible from here.
+              This is your central hub — all 11 Univxrse modules are accessible from here.
             </p>
-          </div>
-
-          <div className="mx-auto max-w-md">
-            <StudentRegisterCTA />
           </div>
         </div>
       </section>

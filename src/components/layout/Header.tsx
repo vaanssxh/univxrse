@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ export function Header() {
   const [session, setSession] = useState<{ user: { email?: string } } | null>(null);
   const [loading, setLoading] = useState(true);
   const [supabase] = useState(() => createClient());
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     // Initial session check
@@ -51,9 +52,40 @@ export function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Mobile menu: close on Escape or outside-click, and lock body scroll while open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      const el = e.target as Node | null;
+      // Close when tapping/clicking anywhere outside the header (menu included)
+      if (el && !el.contains && headerRef.current && !headerRef.current.contains(el)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown, { passive: true });
+
+    // Lock page scroll while the menu is open (no scroll-jump, no horizontal scroll)
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
+
   if (loading) {
     return (
       <header
+        ref={headerRef}
         className={cn(
           "fixed top-0 left-0 right-0 z-[200] transition-[background-color,box-shadow] duration-200",
           scrolled
@@ -88,8 +120,10 @@ export function Header() {
             </div>
             <button
               type="button"
-              className="md:hidden p-2 rounded-[4px] text-[--color-muted-text]"
-              aria-label="Menu"
+              className="md:hidden p-2 rounded-[4px] text-[--color-muted-text] cursor-default"
+              aria-hidden="true"
+              tabIndex={-1}
+              disabled
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -105,6 +139,7 @@ export function Header() {
 
   return (
     <header
+      ref={headerRef}
       className={cn(
         "fixed top-0 left-0 right-0 z-[200] transition-[background-color,box-shadow] duration-200",
         scrolled
@@ -197,10 +232,12 @@ export function Header() {
           id="mobile-menu"
           className={cn(
             "md:hidden overflow-hidden transition-[max-height,opacity] duration-200 border-t border-[--color-border] bg-[--color-background]",
-            mobileMenuOpen ? "max-h-96 opacity-100 pb-4" : "max-h-0 opacity-0"
+            mobileMenuOpen ? "max-h-[32rem] opacity-100 pb-4" : "max-h-0 opacity-0"
           )}
           role="navigation"
           aria-label="Mobile navigation"
+          aria-hidden={!mobileMenuOpen}
+          inert={!mobileMenuOpen}
         >
           <div className="pt-4 px-2 space-y-1">
             {siteConfig.navItems.map((item) => (

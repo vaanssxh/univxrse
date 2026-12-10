@@ -31,7 +31,7 @@ export function Hero() {
   if (loading) {
     return (
       <section
-        className="relative min-h-[75vh] pt-16 pb-12 px-4 sm:px-6 lg:px-8"
+        className="relative min-h-[calc(75vh-4rem)] pb-12 px-4 sm:px-6 lg:px-8"
         aria-labelledby="hero-title"
       >
         <div className="relative mx-auto max-w-7xl animate-fade-in">
@@ -53,7 +53,7 @@ export function Hero() {
 
   return (
     <section
-      className="relative min-h-[75vh] pt-16 pb-12 px-4 sm:px-6 lg:px-8"
+      className="relative min-h-[calc(75vh-4rem)] pb-12 px-4 sm:px-6 lg:px-8"
       aria-labelledby="hero-title"
     >
       <div className="relative mx-auto max-w-7xl animate-fade-in">
@@ -142,6 +142,14 @@ export function Hero() {
             type="button"
             className="p-2 rounded-[4px] bg-[--color-card-background] border border-[--color-border] text-[--color-muted-text] hover:text-[--color-warm-beige] hover:border-[--color-border-hover] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background]"
             aria-label="Scroll to modules"
+            onClick={() => {
+              const target = document.getElementById("modules");
+              if (!target) return;
+              const reduce =
+                typeof window !== "undefined" &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+            }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -46,6 +46,10 @@ export default function UniStudyResourcesPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedPriority, setSelectedPriority] = useState<string>("all");
   const [showContact, setShowContact] = useState(false);
+  // Tracks the user id whose role we've already loaded, so the role effect
+  // does not re-query on every `user` reference change and refetches after a
+  // sign-out / sign-in cycle.
+  const roleFetchedFor = useRef<string | null>(null);
 
   useEffect(() => {
     const validateSession = async () => {
@@ -56,7 +60,14 @@ export default function UniStudyResourcesPage() {
     validateSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
+        if (event === "SIGNED_OUT") {
+          // Clear the loaded user (and any attached role) and stop issuing
+          // authenticated queries for the signed-out state.
+          roleFetchedFor.current = null;
+          setUser(null);
+          return;
+        }
         setUser(session?.user ?? null);
       }
     );
@@ -70,30 +81,60 @@ export default function UniStudyResourcesPage() {
     }
   }, [user, loading, supabase, router]);
 
-  // Check admin role after session is validated — query user_roles table
+  // Load the user's role once the session is validated. Re-runs only when the
+  // authenticated user (by id) changes; the stale guard discards in-flight
+  // responses after sign-out or unmount.
   useEffect(() => {
-    if (!user || loading) return;
+    if (!user?.id || loading) {
+      roleFetchedFor.current = null;
+      return;
+    }
+    if (roleFetchedFor.current === user.id) return; // already loaded
 
-    ;(async () => {
-      const userId = user?.id ?? "";
+    let stale = false;
+
+    const fetchRoles = async () => {
+      // Re-validate the session before issuing an authenticated query. A user
+      // who signed out in the meantime is an expected state, not an error, so
+      // skip the query and log nothing.
+      const { data: { user: current } } = await supabase.auth.getUser();
+      if (stale || !current || current.id !== user.id) return;
+
       const { data: roles, error } = await supabase
         .from("user_roles")
         .select("role, university_id")
-        .eq("user_id", userId)
+        .eq("user_id", current.id)
         .limit(50);
 
+      if (stale || !current) return;
+
+      // The session was valid a moment ago, so this is a genuine database or
+      // network failure worth logging.
       if (error) {
         console.error("Failed to fetch user roles:", error);
         return;
       }
 
-      // Users may hold multiple roles (e.g. super_admin + university_admin).
+      // Users may hold multiple roles (e.g. super_admin + university_admin);
+      // prefer the most privileged.
       const rows = (roles ?? []) as { role: string; university_id: string | null }[];
-      const superRow = rows.find((r) => r.role === "super_admin");
-      const uniAdminRow = rows.find((r) => r.role === "university_admin");
-      const chosen = superRow ?? uniAdminRow ?? rows[0];
-      setUser({ ...user, role: chosen?.role, university_id: chosen?.university_id ?? undefined });
-    })();
+      const chosen =
+        rows.find((r) => r.role === "super_admin") ??
+        rows.find((r) => r.role === "university_admin") ??
+        rows[0];
+      roleFetchedFor.current = current.id;
+      setUser({
+        ...current,
+        role: chosen?.role,
+        university_id: chosen?.university_id ?? undefined,
+      });
+    };
+
+    fetchRoles();
+
+    return () => {
+      stale = true;
+    };
   }, [user, loading, supabase]);
 
   // Fetch resources after session is validated
@@ -266,12 +307,18 @@ export default function UniStudyResourcesPage() {
     <main className="p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
-          <h1 className="font-pixel text-[--color-warm-beige] text-2xl sm:text-3xl">
-            UniStudy Resources
-          </h1>
+          <div>
+            <h1 className="font-pixel text-[--color-warm-beige] text-2xl sm:text-3xl leading-tight">
+              UniStudy Resources
+            </h1>
+            <p className="text-[--color-muted-text] text-sm mt-2">
+              Download approved study material, timetables, and notices.
+            </p>
+          </div>
           <button
             onClick={() => setShowContact(!showContact)}
-            className="px-4 py-2 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity"
+            aria-expanded={showContact}
+            className="px-4 py-2 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background]"
           >
             {showContact ? "Hide Contact" : "Contact Us"}
           </button>
@@ -434,7 +481,7 @@ export default function UniStudyResourcesPage() {
                   <div className="mt-3">
                     <button
                       onClick={() => handleDownload(res.id)}
-                      className="px-4 py-2 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity inline-flex items-center gap-2"
+                      className="px-4 py-2.5 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-card-background] inline-flex items-center gap-2"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -465,7 +512,7 @@ export default function UniStudyResourcesPage() {
                     setSelectedCategory("all");
                     setSelectedPriority("all");
                   }}
-                  className="mt-3 px-4 py-2 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity"
+                  className="mt-3 px-4 py-2 font-pixel text-sm bg-[--color-primary-accent] text-[--color-background] rounded-[4px] hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-card-background]"
                 >
                   Clear Filters
                 </button>
