@@ -340,7 +340,7 @@ export default function UniStudyResourcesPage() {
             </p>
             <div className="space-y-3">
               <p className="text-[--color-muted-text] text-sm">
-                <strong>Email:</strong> <a href="mailto:library@jguniversity.edu.in" className="text-[--color-primary-accent] hover:underline">library@jguniversity.edu.in</a>
+                <strong>Email:</strong> <a href="mailto:univxrseee@gmail.com" className="text-[--color-primary-accent] hover:underline">univxrseee@gmail.com</a>
               </p>
               <p className="text-[--color-muted-text] text-sm">
                 <strong>Subject line:</strong> &quot;Document Suggestion: [Category] — [Title]&quot;

@@ -94,8 +94,8 @@ export default function PrivacyPage() {
 
             <div className="mt-8 pt-8 border-t border-[--color-border] text-center">
               <p className="text-[--color-muted-text] text-sm">
-                Contact us at <a href="mailto:privacy@univxrse.com" className="link-base">
-                  privacy@univxrse.com
+                Contact us at <a href="mailto:univxrseee@gmail.com" className="link-base">
+                  univxrseee@gmail.com
                 </a> with any questions.
               </p>
             </div>
