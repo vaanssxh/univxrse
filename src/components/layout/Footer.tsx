@@ -108,7 +108,11 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-[--color-border] flex flex-col md:flex-row items-center justify-between gap-4">
+        <p className="mx-auto mt-12 max-w-3xl text-center text-[13px] leading-relaxed text-[--color-ink-soft]">
+          Univxrse is an independently operated student resource platform and is not affiliated with, endorsed by, or officially associated with JG University. University names are used for identification and informational purposes only.
+        </p>
+
+        <div className="mt-8 pt-8 border-t border-[--color-border] flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-[--color-muted-text] text-sm">
             © {currentYear} Univxrse. All rights reserved. Built for <span className="text-[--color-warm-beige]">{siteConfig.university.name}</span>, {siteConfig.university.location}.
           </p>
