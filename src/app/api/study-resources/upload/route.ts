@@ -34,6 +34,8 @@ const RESOURCE_CATEGORIES = [
 
 const RESOURCE_STATUSES = ["pending", "approved", "rejected", "archived"] as const;
 
+const RESOURCE_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+
 function isMissingObjectError(error: StorageError | null): boolean {
   return error?.status === 404;
 }
@@ -105,6 +107,7 @@ export async function POST(request: NextRequest) {
     const title = String(formData.get("title") ?? "").trim();
     const description = formData.get("description") ? String(formData.get("description")) : null;
     const category = (String(formData.get("category") ?? "study_material") || "study_material") as string;
+    const priority = (String(formData.get("priority") ?? "normal") || "normal") as string;
     const bodyUniversityId = formData.get("university_id") ? String(formData.get("university_id")) : null;
     const programId = formData.get("program_id") ? String(formData.get("program_id")) : null;
     const semesterId = formData.get("semester_id") ? String(formData.get("semester_id")) : null;
@@ -122,6 +125,9 @@ export async function POST(request: NextRequest) {
     }
     if (!RESOURCE_CATEGORIES.includes(category as (typeof RESOURCE_CATEGORIES)[number])) {
       return NextResponse.json({ error: "Invalid category" }, { status: 400 });
+    }
+    if (!RESOURCE_PRIORITIES.includes(priority as (typeof RESOURCE_PRIORITIES)[number])) {
+      return NextResponse.json({ error: "Invalid priority" }, { status: 400 });
     }
     if (programId && !isUuid(programId)) {
       return NextResponse.json({ error: "Invalid program_id" }, { status: 400 });
@@ -191,6 +197,7 @@ export async function POST(request: NextRequest) {
         title,
         description,
         category,
+        priority,
         academic_year: academicYear,
         exam_session: examSession,
         source,
@@ -226,14 +233,41 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json().catch(() => null);
-    const { id, status, title, description, academic_year: academicYear, exam_session: examSession, source } =
-      body || {};
+    const {
+      id,
+      status,
+      title,
+      description,
+      category,
+      priority,
+      university_id: bodyUniversityId,
+      program_id: programId,
+      semester_id: semesterId,
+      academic_year: academicYear,
+      exam_session: examSession,
+      source,
+    } = body || {};
 
     if (!id || !isUuid(id)) {
       return NextResponse.json({ error: "Missing or invalid resource ID" }, { status: 400 });
     }
     if (status && !RESOURCE_STATUSES.includes(status as (typeof RESOURCE_STATUSES)[number])) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+    if (category && !RESOURCE_CATEGORIES.includes(category as (typeof RESOURCE_CATEGORIES)[number])) {
+      return NextResponse.json({ error: "Invalid category" }, { status: 400 });
+    }
+    if (priority && !RESOURCE_PRIORITIES.includes(priority as (typeof RESOURCE_PRIORITIES)[number])) {
+      return NextResponse.json({ error: "Invalid priority" }, { status: 400 });
+    }
+    if (bodyUniversityId && !isUuid(bodyUniversityId)) {
+      return NextResponse.json({ error: "Invalid university_id" }, { status: 400 });
+    }
+    if (programId && !isUuid(programId)) {
+      return NextResponse.json({ error: "Invalid program_id" }, { status: 400 });
+    }
+    if (semesterId && !isUuid(semesterId)) {
+      return NextResponse.json({ error: "Invalid semester_id" }, { status: 400 });
     }
 
     const { data: existing, error: fetchError } = await supabase
@@ -250,9 +284,34 @@ export async function PUT(request: NextRequest) {
     }
 
     const updates: Record<string, unknown> = {};
+
+    // Handle university_id update — university admins cannot retarget to a foreign university
+    // (RLS WITH CHECK in 0017 will also block this, but validate early for better UX)
+    if (bodyUniversityId !== undefined) {
+      if (bodyUniversityId === "") {
+        // Allow clearing university_id (super admin only effectively, but RLS will enforce)
+        updates.university_id = null;
+      } else {
+        if (!canAccessUniversity(scope, bodyUniversityId)) {
+          return NextResponse.json({ error: "Not authorized for this university" }, { status: 403 });
+        }
+        updates.university_id = bodyUniversityId;
+      }
+    }
+
+    // Handle program_id and semester_id (empty string → null to allow clearing)
+    if (programId !== undefined) {
+      updates.program_id = programId === "" ? null : programId;
+    }
+    if (semesterId !== undefined) {
+      updates.semester_id = semesterId === "" ? null : semesterId;
+    }
+
     if (status) updates.status = status;
     if (typeof title === "string" && title.trim()) updates.title = title.trim();
     if (description !== undefined) updates.description = description;
+    if (category) updates.category = category;
+    if (priority) updates.priority = priority;
     if (academicYear !== undefined) updates.academic_year = academicYear;
     if (examSession !== undefined) updates.exam_session = examSession;
     if (source !== undefined) updates.source = source;
@@ -265,7 +324,7 @@ export async function PUT(request: NextRequest) {
       .from("study_resources")
       .update(updates)
       .eq("id", id)
-      .select("id, university_id, program_id, semester_id, academic_year, title, description, category, status, file_path, storage_path, created_at")
+      .select("id, university_id, program_id, semester_id, academic_year, title, description, category, priority, status, file_path, storage_path, created_at")
       .single();
 
     if (updateError) {

@@ -52,7 +52,7 @@ export function Footer() {
                 </svg>
               </a>
               <a
-                href="mailto:univxrseee@gmail.com"
+                href="mailto:un1vxrseee@gmail.com"
                 className="text-[--color-muted-text] hover:text-[--color-warm-beige] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--color-focus-ring] focus-visible:ring-offset-2 focus-visible:ring-offset-[--color-background] rounded-[2px]"
                 aria-label="Email Univxrse"
                 title="Email Univxrse"

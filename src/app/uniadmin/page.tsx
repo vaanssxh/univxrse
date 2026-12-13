@@ -152,6 +152,42 @@ export default function UniAdminPage() {
   const [editingResource, setEditingResource] = useState<StudyResource | null>(null);
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const inFlightEdit = useRef(false);
+
+  // Edit modal form state
+  const [editForm, setEditForm] = useState<{
+    title: string;
+    description: string;
+    category: string;
+    priority: string;
+    status: string;
+    academic_year: string;
+    exam_session: string;
+    source: string;
+    university_id: string;
+    program_id: string;
+    semester_id: string;
+  }>({
+    title: "",
+    description: "",
+    category: "study_material",
+    priority: "normal",
+    status: "pending",
+    academic_year: "",
+    exam_session: "",
+    source: "",
+    university_id: "",
+    program_id: "",
+    semester_id: "",
+  });
+
+  // Programs / Semesters for edit modal dropdowns
+  const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
+  const [programsLoading, setProgramsLoading] = useState(false);
+  const [programsError, setProgramsError] = useState<string | null>(null);
+  const [semesters, setSemesters] = useState<{ id: string; name: string }[]>([]);
+  const [semestersLoading, setSemestersLoading] = useState(false);
+  const [semestersError, setSemestersError] = useState<string | null>(null);
 
   // Delete confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -316,6 +352,91 @@ export default function UniAdminPage() {
       cancelled = true;
     };
   }, [supabase, isSuperAdmin, user, roleUserId, universitiesRetry]);
+
+  // Fetch programs for the selected university (for edit modal)
+  useEffect(() => {
+    if (!editForm.university_id) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      setProgramsLoading(true);
+      setProgramsError(null);
+      const { data, error } = await supabase
+        .from("programs")
+        .select("id, name")
+        .eq("university_id", editForm.university_id)
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+      if (cancelled) return;
+      if (error) {
+        const errorDetail = [
+          error.message,
+          error.code ? `code ${error.code}` : "",
+          error.hint,
+          error.details,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" — ");
+        setProgramsError(errorDetail || "Failed to load programs");
+        console.error("Failed to fetch programs:", {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        });
+      } else {
+        setPrograms((data ?? []) as { id: string; name: string }[]);
+      }
+      setProgramsLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, editForm.university_id]);
+
+  // Fetch semesters for the selected university + program (for edit modal)
+  useEffect(() => {
+    if (!editForm.university_id || !editForm.program_id) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      setSemestersLoading(true);
+      setSemestersError(null);
+      const { data, error } = await supabase
+        .from("semesters")
+        .select("id, name")
+        .eq("university_id", editForm.university_id)
+        .eq("program_id", editForm.program_id)
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+      if (cancelled) return;
+      if (error) {
+        const errorDetail = [
+          error.message,
+          error.code ? `code ${error.code}` : "",
+          error.hint,
+          error.details,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" — ");
+        setSemestersError(errorDetail || "Failed to load semesters");
+        console.error("Failed to fetch semesters:", {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        });
+      } else {
+        setSemesters((data ?? []) as { id: string; name: string }[]);
+      }
+      setSemestersLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, editForm.university_id, editForm.program_id]);
 
   // Controlled university selector shared by the three admin publishing
   // forms (announcements / timetables / calendar events). Reuses the same
@@ -609,6 +730,71 @@ export default function UniAdminPage() {
     }
   };
 
+  const handleEditOpen = (resource: StudyResource) => {
+    setEditingResource(resource);
+    setEditForm({
+      title: resource.title,
+      description: resource.description ?? "",
+      category: resource.category,
+      priority: resource.priority,
+      status: resource.status,
+      academic_year: resource.academic_year ?? "",
+      exam_session: resource.exam_session ?? "",
+      source: resource.source ?? "",
+      university_id: resource.university_id ?? "",
+      program_id: resource.program_id ?? "",
+      semester_id: resource.semester_id ?? "",
+    });
+    setShowEditModal(true);
+    setUpdateError(null);
+  };
+
+  const handleEditSubmit = async () => {
+    if (inFlightEdit.current) return;
+    if (!editingResource) return;
+
+    inFlightEdit.current = true;
+    setUpdating(true);
+    setUpdateError(null);
+
+    try {
+      const response = await fetch("/api/study-resources/upload", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingResource.id,
+          title: editForm.title.trim() || undefined,
+          description: editForm.description || undefined,
+          category: editForm.category,
+          priority: editForm.priority,
+          status: editForm.status,
+          academic_year: editForm.academic_year || undefined,
+          exam_session: editForm.exam_session || undefined,
+          source: editForm.source || undefined,
+          university_id: editForm.university_id || undefined,
+          program_id: editForm.program_id || undefined,
+          semester_id: editForm.semester_id || undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Update failed");
+      }
+
+      setShowEditModal(false);
+      setEditingResource(null);
+      setToast({ message: "Resource updated successfully", type: "success" });
+
+      void refreshResources();
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setUpdating(false);
+      inFlightEdit.current = false;
+    }
+  };
+
   // Announcement row actions: publish/archive via PUT, withdraw (uni admin) or delete (super admin).
   const handleAnnouncementAction = async (announcementId: string, action: "publish" | "archive" | "withdraw" | "delete") => {
     setPanelActionBusy(true);
@@ -880,12 +1066,9 @@ export default function UniAdminPage() {
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button
-                              onClick={() => {
-                                setEditingResource(res);
-                                setShowEditModal(true);
-                              }}
+                              onClick={() => handleEditOpen(res)}
                               className="px-2 py-1 text-[--color-primary-accent] hover:opacity-80 font-pixel text-xs"
-                              title="Edit status"
+                              title="Edit resource"
                             >
                               Edit
                             </button>
@@ -1750,45 +1933,264 @@ export default function UniAdminPage() {
           {editingResource && (
             <Card variant="pixel" className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-md p-0 sm:max-w-lg sm:p-0 max-h-[85vh] overflow-y-auto hover:!shadow-[--shadow-pixel] hover:!translate-x-0 hover:!translate-y-0">
               <CardHeader className="pb-3">
-                <CardTitle className="text-lg">Update Resource Status</CardTitle>
+                <CardTitle className="text-lg">Edit Resource</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pb-6">
-                <div>
-                  <p className="font-pixel text-[--color-warm-beige] text-sm mb-2">
-                    {editingResource.title}
-                  </p>
-                  <span className={`px-2 py-1 text-xs font-pixel border rounded-[4px] ${getStatusColor(editingResource.status)}`}>
-                    Current: {editingResource.status}
-                  </span>
-                </div>
-                <div className="space-y-3">
-                  {STATUSES.map((status) => (
-                    <button
-                      key={status}
-                      onClick={() => {
-                        handleUpdateStatus(editingResource.id, status);
-                      }}
-                      disabled={updating}
-                      className={`w-full px-4 py-2 text-left font-pixel text-sm border rounded-[4px] transition-all ${
-                        editingResource.status === status
-                          ? "bg-[--color-primary-accent] text-[--color-background] border-[--color-primary-accent]"
-                          : "bg-[--color-background] text-[--color-warm-beige] border-[--color-border] hover:bg-[--color-card-background] hover:border-[--color-border-hover]"
-                      }`}
-                    >
-                      {status.charAt(0).toUpperCase() + status.slice(1)}
-                    </button>
-                  ))}
-                </div>
-                {updateError && (
-                  <div className="px-4 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-pixel">
-                    {updateError}
+                <form onSubmit={(e) => { e.preventDefault(); handleEditSubmit(); }}>
+                  <div className="space-y-4">
+                    {/* Title */}
+                    <div>
+                      <label htmlFor="edit-title" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Title *
+                      </label>
+                      <input
+                        id="edit-title"
+                        type="text"
+                        value={editForm.title}
+                        onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                        required
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      />
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                      <label htmlFor="edit-description" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Description
+                      </label>
+                      <textarea
+                        id="edit-description"
+                        value={editForm.description}
+                        onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                        rows={3}
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent] resize-y"
+                      />
+                    </div>
+
+                    {/* Category */}
+                    <div>
+                      <label htmlFor="edit-category" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Category *
+                      </label>
+                      <select
+                        id="edit-category"
+                        value={editForm.category}
+                        onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      >
+                        {Object.entries(RESOURCE_CATEGORY_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Priority */}
+                    <div>
+                      <label htmlFor="edit-priority" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Priority *
+                      </label>
+                      <select
+                        id="edit-priority"
+                        value={editForm.priority}
+                        onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      >
+                        {PRIORITIES.map((p) => (
+                          <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Status */}
+                    <div>
+                      <label htmlFor="edit-status" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Status *
+                      </label>
+                      <select
+                        id="edit-status"
+                        value={editForm.status}
+                        onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Academic Year */}
+                    <div>
+                      <label htmlFor="edit-academic-year" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Academic Year
+                      </label>
+                      <input
+                        id="edit-academic-year"
+                        type="text"
+                        value={editForm.academic_year}
+                        onChange={(e) => setEditForm({ ...editForm, academic_year: e.target.value })}
+                        placeholder="e.g., 2024-2025"
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      />
+                    </div>
+
+                    {/* Exam Session */}
+                    <div>
+                      <label htmlFor="edit-exam-session" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Exam Session
+                      </label>
+                      <input
+                        id="edit-exam-session"
+                        type="text"
+                        value={editForm.exam_session}
+                        onChange={(e) => setEditForm({ ...editForm, exam_session: e.target.value })}
+                        placeholder="e.g., Winter 2024"
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      />
+                    </div>
+
+                    {/* Source */}
+                    <div>
+                      <label htmlFor="edit-source" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Source
+                      </label>
+                      <input
+                        id="edit-source"
+                        type="text"
+                        value={editForm.source}
+                        onChange={(e) => setEditForm({ ...editForm, source: e.target.value })}
+                        placeholder="e.g., Faculty upload, Library archive"
+                        className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                      />
+                    </div>
+
+                    {/* University (super admin only) */}
+                    {isSuperAdmin && (
+                      <div>
+                        <label htmlFor="edit-university" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                          University *
+                        </label>
+                        {universitiesLoading && (
+                          <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                            Loading universities…
+                          </div>
+                        )}
+                        {!universitiesLoading && universitiesError && (
+                          <div className="space-y-2">
+                            <div className="px-3 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-mono">
+                              {universitiesError}
+                            </div>
+                            <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => setUniversitiesRetry((r) => r + 1)}>
+                              Retry
+                            </Button>
+                          </div>
+                        )}
+                        {!universitiesLoading && !universitiesError && universities.length === 0 && (
+                          <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                            No active universities found.
+                          </div>
+                        )}
+                        {!universitiesLoading && !universitiesError && universities.length > 0 && (
+                          <select
+                            id="edit-university"
+                            value={editForm.university_id}
+                            onChange={(e) => setEditForm({ ...editForm, university_id: e.target.value })}
+                            className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                          >
+                            <option value="" disabled>Select a university…</option>
+                            {universities.map((u) => (
+                              <option key={u.id} value={u.id}>{u.name}</option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Program */}
+                    <div>
+                      <label htmlFor="edit-program" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Program
+                      </label>
+                      {programsLoading && (
+                        <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                          Loading programs…
+                        </div>
+                      )}
+                      {!programsLoading && programsError && (
+                        <div className="px-3 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-mono">
+                          {programsError}
+                        </div>
+                      )}
+                      {!programsLoading && !programsError && programs.length === 0 && (
+                        <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                          No programs found for selected university.
+                        </div>
+                      )}
+                      {!programsLoading && !programsError && programs.length > 0 && (
+                        <select
+                          id="edit-program"
+                          value={editForm.program_id}
+                          onChange={(e) => setEditForm({ ...editForm, program_id: e.target.value })}
+                          className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                        >
+                          <option value="" disabled>Select a program…</option>
+                          {programs.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    {/* Semester */}
+                    <div>
+                      <label htmlFor="edit-semester" className="block font-pixel text-[--color-warm-beige] text-xs sm:text-sm mb-1">
+                        Semester
+                      </label>
+                      {semestersLoading && (
+                        <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                          Loading semesters…
+                        </div>
+                      )}
+                      {!semestersLoading && semestersError && (
+                        <div className="px-3 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-mono">
+                          {semestersError}
+                        </div>
+                      )}
+                      {!semestersLoading && !semestersError && semesters.length === 0 && (
+                        <div className="px-3 py-2 rounded-[4px] border border-[--color-border] bg-[--color-background] font-mono text-xs text-[--color-muted-text]">
+                          No semesters found for selected university + program.
+                        </div>
+                      )}
+                      {!semestersLoading && !semestersError && semesters.length > 0 && (
+                        <select
+                          id="edit-semester"
+                          value={editForm.semester_id}
+                          onChange={(e) => setEditForm({ ...editForm, semester_id: e.target.value })}
+                          className="w-full px-3 py-2 bg-[--color-background] border border-[--color-border] rounded-[4px] text-[--color-warm-beige] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[--color-primary-accent]"
+                        >
+                          <option value="" disabled>Select a semester…</option>
+                          {semesters.map((s) => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    {updateError && (
+                      <div className="px-4 py-2 rounded-[4px] bg-[--color-error]/20 border border-[--color-error]/40 text-[--color-error] text-xs font-pixel">
+                        {updateError}
+                      </div>
+                    )}
+
+                    <div className="flex justify-end gap-3 pt-4">
+                      <Button type="button" variant="outline" size="sm" onClick={() => { setShowEditModal(false); setEditingResource(null); }}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" loading={updating} size="sm" disabled={updating}>
+                        {updating ? "Saving…" : "Save Changes"}
+                      </Button>
+                    </div>
                   </div>
-                )}
-                <div className="flex justify-end pt-4">
-                  <Button type="button" variant="outline" size="sm" onClick={() => setShowEditModal(false)}>
-                    Cancel
-                  </Button>
-                </div>
+                </form>
               </CardContent>
             </Card>
           )}

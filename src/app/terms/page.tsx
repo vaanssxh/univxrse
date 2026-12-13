@@ -108,8 +108,8 @@ export default function TermsPage() {
 
             <div className="mt-8 pt-8 border-t border-[--color-border] text-center">
               <p className="text-[--color-muted-text] text-sm">
-                Contact us at <a href="mailto:univxrseee@gmail.com" className="link-base">
-                  univxrseee@gmail.com
+                Contact us at <a href="mailto:un1vxrseee@gmail.com" className="link-base">
+                  un1vxrseee@gmail.com
                 </a> with any questions.
               </p>
             </div>
